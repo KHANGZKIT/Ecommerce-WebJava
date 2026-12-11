@@ -44,10 +44,17 @@ fi
 
 echo "=== [4/5] Creating .env if missing ==="
 if [ ! -f .env ]; then
-  cat > .env << 'EOF'
+  GENERATED_JWT=$(openssl rand -base64 48 | tr -d '\n')
+  cat > .env << EOF
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=TechGearProd2026ChangeMe!
-JWT_SECRET=TechGearSuperSecretKeyForJwtSigning2026ProductionMin256Bits!
+POSTGRES_PASSWORD=TechGearProd2026ChangeMe
+JWT_SECRET=${GENERATED_JWT}
+MOMO_PARTNER_CODE=MOMO
+MOMO_ACCESS_KEY=F8BBA842ECF85
+MOMO_SECRET_KEY=K951B6PE1waDMi640xX08PD3vg6EkVlz
+MOMO_ENDPOINT=https://test-payment.momo.vn
+MOMO_REDIRECT_URL=https://techgear-ecommerce-five.vercel.app/payment-result
+MOMO_IPN_URL=http://localhost:8080/api/v1/payments/momo/ipn
 EOF
   echo "Created .env — please review/change passwords before public production use."
 fi

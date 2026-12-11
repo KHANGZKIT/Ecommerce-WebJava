@@ -19,9 +19,14 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TECHGEAR — Thiết bị Gaming, PC & Công nghệ chính hãng",
+  title: "TECHGEAR",
   description:
     "Hệ thống bán lẻ PC Gaming, Laptop Gaming, Màn hình, Bàn phím cơ, Chuột Gaming & Thiết bị công nghệ chính hãng — Giao hỏa tốc 2H, Đổi trả 30 ngày, Trả góp 0%.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
