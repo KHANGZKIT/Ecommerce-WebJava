@@ -83,6 +83,15 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.processRefund(request));
     }
 
+    @GetMapping("/admin/all")
+    public ResponseEntity<List<PaymentResponse>> getAllPaymentsForAdmin() {
+        PaymentPrincipal principal = getAuthenticatedPrincipal();
+        if (!principal.isAdmin()) {
+            throw new ApiException("Admin access required for payment listing", HttpStatus.FORBIDDEN);
+        }
+        return ResponseEntity.ok(paymentService.getAllPayments());
+    }
+
     @GetMapping("/admin/statistics")
     public ResponseEntity<com.ecommerce.paymentservice.dto.PaymentStatisticsDto> getAdminStatistics() {
         PaymentPrincipal principal = getAuthenticatedPrincipal();

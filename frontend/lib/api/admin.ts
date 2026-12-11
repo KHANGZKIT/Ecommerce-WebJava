@@ -10,6 +10,7 @@ import {
   UpdateProductRequest,
 } from "@/types/catalog";
 import { OrderDto, OrderStatisticsDto, UpdateOrderStatusRequest } from "@/types/order";
+import { PaymentResponse, RefundRequest } from "@/types/payment";
 import { UserProfileDto } from "@/types/user";
 
 // Admin Products
@@ -140,4 +141,28 @@ export async function getAdminOrdersApi(
 
 export async function getAdminStatisticsApi(): Promise<OrderStatisticsDto> {
   return fetchApi<OrderStatisticsDto>("/api/v1/orders/admin/statistics");
+}
+
+// Admin Payments (real payment-service data)
+export interface PaymentStatisticsDto {
+  totalVerifiedRevenue: number;
+  verifiedSuccessCount: number;
+  failedCount: number;
+  pendingCount: number;
+  totalCount: number;
+}
+
+export async function getAdminPaymentsApi(): Promise<PaymentResponse[]> {
+  return fetchApi<PaymentResponse[]>("/api/v1/payments/admin/all");
+}
+
+export async function getAdminPaymentStatsApi(): Promise<PaymentStatisticsDto> {
+  return fetchApi<PaymentStatisticsDto>("/api/v1/payments/admin/statistics");
+}
+
+export async function refundAdminPaymentApi(req: RefundRequest): Promise<PaymentResponse> {
+  return fetchApi<PaymentResponse>("/api/v1/payments/refund", {
+    method: "POST",
+    body: JSON.stringify(req),
+  });
 }

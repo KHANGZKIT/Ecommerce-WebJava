@@ -1,30 +1,46 @@
-"use client";
+﻿"use client";
 
 import React, { Suspense, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { ProductCard } from "@/components/product/ProductCard";
+import {
+  FacetedFilterBar,
+  PRICE_SEGMENTS,
+  PriceSegmentId,
+  extractSmartFacets,
+  matchesSmartBrand,
+  matchesSmartSpec,
+} from "@/components/catalog/FacetedFilterBar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { EmptyState, ErrorState, ProductGridSkeleton } from "@/components/ui/FeedbackStates";
+import {
+  EmptyState,
+  ErrorState,
+  ProductGridSkeleton,
+} from "@/components/ui/FeedbackStates";
 import { getCategoriesApi, getProductsApi } from "@/lib/api/catalog";
 import { CategoryDto, Page, ProductDto } from "@/types/catalog";
 
-// Approved 6 Canonical Categories (FE-01 / FE-03)
-const CANONICAL_CATEGORIES = [
-  { id: 1, name: "Audio" },
-  { id: 2, name: "Keyboards & Mouse" },
-  { id: 3, name: "Gaming" },
-  { id: 4, name: "Accessories" },
-  { id: 5, name: "Monitors" },
-  { id: 6, name: "Laptop Accessories" },
+const DEFAULT_VI_CATEGORIES = [
+  { id: 1, name: "Laptop" },
+  { id: 16, name: "PC Gaming" },
+  { id: 11, name: "Màn hình" },
+  { id: 13, name: "Điện thoại" },
+  { id: 8, name: "Bàn phím cơ" },
+  { id: 9, name: "Chuột Gaming" },
+  { id: 10, name: "Tai nghe" },
+  { id: 14, name: "Tablet" },
+  { id: 15, name: "Đồng hồ" },
+  { id: 12, name: "Phụ kiện" },
 ];
 
 const VALID_SORTS = [
   { value: "createdAt,desc", label: "Mới nhất" },
-  { value: "name,asc", label: "Tên: A–Z" },
-  { value: "price,asc", label: "Giá: Thấp đến cao" },
-  { value: "price,desc", label: "Giá: Cao đến thấp" },
+  { value: "name,asc", label: "Tên: A – Z" },
+  { value: "price,asc", label: "Giá: Thấp → Cao" },
+  { value: "price,desc", label: "Giá: Cao → Thấp" },
 ] as const;
 
 type SortValue = (typeof VALID_SORTS)[number]["value"];
@@ -33,7 +49,6 @@ function ShopContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Read search params with strict validation
   const pageParam = parseInt(searchParams.get("page") || "0", 10);
   const page = isNaN(pageParam) || pageParam < 0 ? 0 : pageParam;
 
@@ -57,8 +72,12 @@ function ShopContent() {
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [priceRange, setPriceRange] = useState<PriceSegmentId>("all");
+  const [inStockOnly, setInStockOnly] = useState<boolean>(false);
+  const [quickFilter, setQuickFilter] = useState<string>("");
+  const [selectedBrand, setSelectedBrand] = useState<string>("");
+  const [selectedSpec, setSelectedSpec] = useState<string>("");
 
-  // Load Categories for the Navigation Rail
   useEffect(() => {
     let isMounted = true;
     getCategoriesApi()
@@ -67,16 +86,12 @@ function ShopContent() {
           setCategories(cats);
         }
       })
-      .catch(() => {
-        // Fall back gracefully to canonical category descriptors
-      });
-
+      .catch(() => {});
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Fetch Products based on URL query state
   const loadProducts = useCallback(
     async (targetPage: number, targetSort: string) => {
       setIsLoading(true);
@@ -92,7 +107,7 @@ function ShopContent() {
         const msg =
           err instanceof Error
             ? err.message
-            : "Unable to retrieve the equipment catalog.";
+            : "Không thể tải danh mục thiết bị lúc này.";
         setError(msg);
       } finally {
         setIsLoading(false);
@@ -105,27 +120,23 @@ function ShopContent() {
     loadProducts(page, sort);
   }, [page, sort, loadProducts]);
 
-  // Handle Sort Change (pushes new URL and resets page to 0)
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newSort = e.target.value;
+  const handleSortChange = (newSort: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("sort", newSort);
     params.set("page", "0");
     router.push(`/shop?${params.toString()}`);
   };
 
-  // Handle Page Change
   const handlePageChange = (newPage: number) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("page", String(newPage));
     router.push(`/shop?${params.toString()}`);
   };
 
-  // Merge loaded categories with canonical fallback
   const displayCategories =
     categories.length > 0
       ? categories
-      : CANONICAL_CATEGORIES.map((c) => ({
+      : DEFAULT_VI_CATEGORIES.map((c) => ({
           id: c.id,
           name: c.name,
           description: "",
@@ -133,37 +144,72 @@ function ShopContent() {
           createdAt: "",
         }));
 
-  // Result Counter Calculation (based strictly on API Page metadata)
+  const { brands: availableBrands, specs: availableSpecs } = extractSmartFacets(
+    pageData.content
+  );
+
+  const activePriceSpec =
+    PRICE_SEGMENTS.find((r) => r.id === priceRange) || PRICE_SEGMENTS[0];
+  const filteredProducts = pageData.content.filter((item) => {
+    if (inStockOnly && item.stockQuantity <= 0) return false;
+    if (item.price < activePriceSpec.min || item.price > activePriceSpec.max)
+      return false;
+    if (!matchesSmartBrand(item, selectedBrand)) return false;
+    if (!matchesSmartSpec(item, selectedSpec)) return false;
+    if (quickFilter.trim()) {
+      const q = quickFilter.trim().toLowerCase();
+      const hay = `${item.name} ${item.description || ""} ${
+        item.category?.name || ""
+      }`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const hasLocalFilter =
+    priceRange !== "all" ||
+    inStockOnly ||
+    quickFilter.trim().length > 0 ||
+    Boolean(selectedBrand) ||
+    Boolean(selectedSpec);
+  const resetLocalFilters = () => {
+    setPriceRange("all");
+    setInStockOnly(false);
+    setQuickFilter("");
+    setSelectedBrand("");
+    setSelectedSpec("");
+  };
+
   const totalElements = pageData.totalElements;
-  const startItem = totalElements === 0 ? 0 : pageData.number * size + 1;
-  const endItem = Math.min((pageData.number + 1) * size, totalElements);
   const totalPages = pageData.totalPages;
 
   return (
-    <CustomerShell className="py-0">
-      {/* 1. BREADCRUMBS */}
-      <div className="pt-4">
-        <Breadcrumbs items={[{ label: "Tất cả sản phẩm", href: "/shop", isCurrent: true }]} />
-      </div>
+    <CustomerShell>
+      <Breadcrumbs
+        items={[{ label: "Cửa hàng", href: "/shop", isCurrent: true }]}
+      />
 
-      {/* 2. SHOP INTRO / PAGE HEADING */}
-      <section className="pt-2 pb-6 border-b border-[#E7E5E4]">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1917] mb-2">
-          Tất cả sản phẩm
-        </h1>
-        <p className="text-sm text-[#78716C] leading-relaxed max-w-2xl">
-          Khám phá trọn bộ thiết bị công nghệ chính hãng: laptop, điện thoại thông minh, bàn phím cơ, màn hình và phụ kiện cao cấp.
-        </p>
+      {/* GearVN Dark Red-Accented Header Banner */}
+      <section className="rounded-[8px] bg-[#0A0A0A] border-l-4 border-[#C10007] px-5 py-5 sm:px-7 sm:py-6 mb-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight uppercase">
+            Tất cả sản phẩm chính hãng
+          </h1>
+          <p className="text-xs sm:text-[13px] text-[#A3A3A3] mt-1 max-w-xl">
+            PC Gaming, Laptop, Màn hình, Smartphone & Gaming Gear nguyên seal — bảo hành chính hãng 100%.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[6px] bg-[#C10007] text-xs font-bold text-white tabular-nums shrink-0">
+          {totalElements} sản phẩm
+        </div>
       </section>
 
-      {/* ================================================================ */}
-      {/* 3. CATEGORY NAVIGATION (Segmented Rail)                          */}
-      {/* ================================================================ */}
-      <section className="py-4 border-b border-[#E7E5E4] overflow-x-auto hide-scrollbar">
+      {/* Category Switcher Strip */}
+      <section className="bg-white border border-[#E5E5E5] rounded-[8px] p-3 mb-4 overflow-x-auto hide-scrollbar">
         <div className="flex items-center gap-2 min-w-max">
           <Link
             href="/shop"
-            className="bg-[#1C1917] text-white px-3.5 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap transition-colors shadow-xs"
+            className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-[#C10007] text-white text-xs font-bold"
           >
             Tất cả ({totalElements})
           </Link>
@@ -172,7 +218,7 @@ function ShopContent() {
             <Link
               key={cat.id}
               href={`/category/${cat.id}`}
-              className="bg-white text-[#78716C] border border-[#E7E5E4] hover:bg-[#FAFAF9] hover:text-[#1C1917] hover:border-[#1C1917]/40 px-3.5 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-all shadow-xs"
+              className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-[#F5F5F5] text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007] text-xs font-semibold transition-colors"
             >
               {cat.name}
             </Link>
@@ -180,134 +226,126 @@ function ShopContent() {
         </div>
       </section>
 
-      {/* ================================================================ */}
-      {/* 4. CATALOG TOOLBAR                                               */}
-      {/* ================================================================ */}
-      <section className="py-4 flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E7E5E4] mb-8 gap-3">
-        {/* Left: Product Counter */}
-        <div className="text-xs font-medium text-[#78716C]">
-          {isLoading ? (
-            <span>Đang tải danh sách sản phẩm...</span>
-          ) : totalElements > 0 ? (
-            <span>
-              Hiển thị <span className="font-semibold text-[#1C1917]">{startItem}–{endItem}</span> trên{" "}
-              <span className="font-semibold text-[#1C1917]">{totalElements}</span> sản phẩm
-            </span>
-          ) : (
-            <span>0 sản phẩm</span>
-          )}
-        </div>
+      {/* Faceted Filter Bar */}
+      <FacetedFilterBar
+        priceRange={priceRange}
+        onPriceRangeChange={setPriceRange}
+        inStockOnly={inStockOnly}
+        onInStockToggle={() => setInStockOnly((v) => !v)}
+        quickFilter={quickFilter}
+        onQuickFilterChange={setQuickFilter}
+        sort={sort}
+        sortOptions={VALID_SORTS}
+        onSortChange={handleSortChange}
+        shownCount={filteredProducts.length}
+        totalCount={totalElements}
+        isLoading={isLoading}
+        onResetAll={resetLocalFilters}
+        availableBrands={availableBrands}
+        selectedBrand={selectedBrand}
+        onBrandChange={setSelectedBrand}
+        availableSpecs={availableSpecs}
+        selectedSpec={selectedSpec}
+        onSpecChange={setSelectedSpec}
+      />
 
-        {/* Right: Sort Selector */}
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="shop-sort"
-            className="text-xs font-medium text-[#78716C]"
-          >
-            Sắp xếp:
-          </label>
-          <select
-            id="shop-sort"
-            value={sort}
-            onChange={handleSortChange}
-            className="h-9 px-3 bg-white border border-[#E7E5E4] rounded-lg text-xs text-[#1C1917] font-semibold hover:border-[#1C1917]/40 focus:border-[#1C1917] focus:ring-2 focus:ring-[#1C1917]/10 focus:outline-none cursor-pointer transition-all shadow-xs"
-          >
-            {VALID_SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
-
-      {/* ================================================================ */}
-      {/* 5. PRODUCT GRID / STATES                                         */}
-      {/* ================================================================ */}
+      {/* 5-Column Product Grid */}
       {isLoading ? (
-        <div className="mb-12">
-          <ProductGridSkeleton count={8} />
+        <div className="mb-10">
+          <ProductGridSkeleton count={10} />
         </div>
       ) : error ? (
-        <div className="my-8">
+        <div className="my-6">
           <ErrorState
             title="Không thể tải dữ liệu sản phẩm"
             message={error}
             onRetry={() => loadProducts(page, sort)}
           />
         </div>
-      ) : pageData.content.length === 0 ? (
-        <div className="my-8">
+      ) : filteredProducts.length === 0 ? (
+        <div className="my-6">
           <EmptyState
-            title="Không tìm thấy sản phẩm nào"
-            message="Hiện chưa có sản phẩm nào trong danh mục này hoặc hệ thống đang cập nhật."
-            actionLabel="Làm mới danh sách"
-            onAction={() => loadProducts(0, sort)}
+            title="Không tìm thấy thiết bị phù hợp"
+            message={
+              hasLocalFilter
+                ? "Thử mở rộng khoảng giá hoặc xóa từ khóa lọc nhanh."
+                : "Hiện chưa có sản phẩm nào trong cửa hàng."
+            }
+            actionLabel={hasLocalFilter ? "Xóa bộ lọc" : "Làm mới danh sách"}
+            onAction={() =>
+              hasLocalFilter ? resetLocalFilters() : loadProducts(0, sort)
+            }
           />
         </div>
       ) : (
-        /* 4-Column Responsive Retail Grid */
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mb-12">
-          {pageData.content.map((product) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 mb-8">
+          {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}
 
-      {/* ================================================================ */}
-      {/* 6. PAGINATION BAR                                                */}
-      {/* ================================================================ */}
-      {!isLoading && !error && totalElements > 0 && (
-        <section className="py-8 flex flex-col sm:flex-row items-center justify-between border-t border-stone-200 mt-8 gap-4">
-          {/* Left: Page Range Indicator */}
-          <div className="text-xs text-stone-500">
-            Trang {page + 1} / {Math.max(totalPages, 1)} ({size} sản phẩm/trang)
+      {/* GearVN Sharp Pagination */}
+      {!isLoading && !error && totalElements > 0 && totalPages > 1 && (
+        <section className="py-4 px-4 bg-white border border-[#E5E5E5] rounded-[8px] flex flex-col sm:flex-row items-center justify-between mb-6 gap-4">
+          <div className="text-xs font-medium text-[#666666] tabular-nums">
+            Trang <span className="font-bold text-[#1A1A1A]">{page + 1}</span> /{" "}
+            {totalPages} · {totalElements} sản phẩm
           </div>
 
-          {/* Right: Pagination Controls */}
           <div className="flex items-center gap-1.5 text-xs">
-            {/* Previous Button */}
             <button
+              type="button"
               onClick={() => handlePageChange(page - 1)}
               disabled={page === 0 || pageData.first}
-              className={`px-3 py-1.5 rounded-lg border font-medium transition-colors ${
-                page === 0 || pageData.first
-                  ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed"
-                  : "bg-white text-stone-800 border-stone-200 hover:border-stone-400 cursor-pointer"
-              }`}
+              className="h-9 px-3 rounded-[6px] border border-[#D9D9D9] bg-white text-[#1A1A1A] font-semibold inline-flex items-center gap-1 hover:border-[#C10007] hover:text-[#C10007] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
-              ← Trước
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Trước
             </button>
 
-            {/* Page Number Buttons */}
-            {Array.from({ length: totalPages }).map((_, idx) => {
-              const isCurrent = idx === page;
-              return (
-                <button
-                  key={idx}
-                  onClick={() => handlePageChange(idx)}
-                  className={`w-8 h-8 rounded-lg font-medium transition-colors cursor-pointer flex items-center justify-center ${
-                    isCurrent
-                      ? "bg-stone-900 text-white"
-                      : "bg-white text-stone-700 border border-stone-200 hover:border-stone-400"
-                  }`}
-                >
-                  {idx + 1}
-                </button>
+            {(() => {
+              const items: (number | "ellipsis")[] = [];
+              for (let i = 0; i < totalPages; i++) {
+                if (i === 0 || i === totalPages - 1 || Math.abs(i - page) <= 1) {
+                  items.push(i);
+                } else if (items[items.length - 1] !== "ellipsis") {
+                  items.push("ellipsis");
+                }
+              }
+              return items.map((item, idx) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`e-${idx}`}
+                    className="w-8 h-9 flex items-center justify-center text-[#8C8C8C] select-none"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => handlePageChange(item)}
+                    className={`w-9 h-9 rounded-[6px] font-bold transition-colors cursor-pointer flex items-center justify-center tabular-nums ${
+                      item === page
+                        ? "bg-[#C10007] text-white"
+                        : "bg-white text-[#1A1A1A] border border-[#D9D9D9] hover:border-[#C10007] hover:text-[#C10007]"
+                    }`}
+                  >
+                    {item + 1}
+                  </button>
+                )
               );
-            })}
+            })()}
 
-            {/* Next Button */}
             <button
+              type="button"
               onClick={() => handlePageChange(page + 1)}
               disabled={page >= totalPages - 1 || pageData.last}
-              className={`px-3 py-1.5 rounded-lg border font-medium transition-colors ${
-                page >= totalPages - 1 || pageData.last
-                  ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed"
-                  : "bg-white text-stone-800 border-stone-200 hover:border-stone-400 cursor-pointer"
-              }`}
+              className="h-9 px-3 rounded-[6px] border border-[#D9D9D9] bg-white text-[#1A1A1A] font-semibold inline-flex items-center gap-1 hover:border-[#C10007] hover:text-[#C10007] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
-              Sau →
+              Sau
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </section>
@@ -320,12 +358,8 @@ export default function ShopPage() {
   return (
     <Suspense
       fallback={
-        <CustomerShell className="py-0">
-          <div className="pt-10 pb-8 border-b border-[#E7E5E4] animate-pulse">
-            <div className="h-3 w-32 bg-[#E7E5E4] rounded mb-2" />
-            <div className="h-8 w-64 bg-[#E7E5E4] rounded mb-3" />
-            <div className="h-4 w-96 bg-[#E7E5E4] rounded" />
-          </div>
+        <CustomerShell>
+          <ProductGridSkeleton count={10} />
         </CustomerShell>
       }
     >

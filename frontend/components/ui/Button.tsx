@@ -1,7 +1,16 @@
 import React from "react";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "accent" | "destructive" | "ghost" | "outline";
+  variant?:
+    | "primary"
+    | "brand"
+    | "hero"
+    | "secondary"
+    | "accent"
+    | "soft"
+    | "destructive"
+    | "ghost"
+    | "outline";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
 }
@@ -16,32 +25,38 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    "inline-flex items-center justify-center font-medium transition-all duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:pointer-events-none";
+    "inline-flex items-center justify-center font-semibold transition-colors duration-150 cursor-pointer select-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C10007] focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none";
 
-  const variantStyles = {
+  const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-[#1C1917] text-[#FAFAF9] hover:bg-[#292524] active:bg-black border border-[#1C1917] shadow-sm",
+      "bg-[#C10007] text-white hover:bg-[#9F0712] border border-[#C10007] hover:border-[#9F0712]",
+    brand:
+      "bg-[#C10007] text-white hover:bg-[#9F0712] border border-[#C10007]",
+    hero:
+      "bg-[#C10007] text-white hover:bg-[#9F0712] border border-[#C10007]",
     secondary:
-      "bg-white text-[#1C1917] hover:bg-[#FAFAF9] hover:border-[#1C1917] active:bg-[#F5F5F4] border border-[#E7E5E4] shadow-sm",
+      "bg-white text-[#1A1A1A] hover:border-[#C10007] hover:text-[#C10007] border border-[#E5E5E5]",
     accent:
-      "bg-[#D97706] text-white hover:bg-[#B45309] active:bg-[#92400E] border border-[#D97706] shadow-sm",
+      "bg-[#0A0A0A] text-white hover:bg-[#262626] border border-[#0A0A0A]",
+    soft:
+      "bg-[#FEF2F2] text-[#C10007] hover:bg-[#FEE2E2] border border-[#FECACA]",
     destructive:
-      "bg-[#DC2626] text-white hover:bg-[#B91C1C] active:bg-[#991B1B] border border-[#DC2626] shadow-sm",
+      "bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-[#DC2626]",
     ghost:
-      "bg-transparent text-[#78716C] hover:text-[#1C1917] hover:bg-[#F5F5F4] border border-transparent",
+      "bg-transparent text-[#666666] hover:text-[#1A1A1A] hover:bg-[#F5F5F5] border border-transparent",
     outline:
-      "bg-transparent text-[#1C1917] hover:bg-[#1C1917] hover:text-white border border-[#1C1917]",
+      "bg-white text-[#C10007] hover:bg-[#C10007] hover:text-white border border-[#C10007]",
   };
 
   const sizeStyles = {
-    sm: "text-xs px-3 py-1.5 rounded-md min-h-[32px] gap-1.5",
-    md: "text-xs sm:text-sm px-3.5 py-2 rounded-md min-h-[36px] gap-2",
-    lg: "text-sm sm:text-base px-5 py-2.5 rounded-md min-h-[40px] gap-2.5",
+    sm: "text-xs px-3.5 py-1.5 rounded-[4px] min-h-[34px] gap-1.5",
+    md: "text-sm px-4 py-2 rounded-[6px] min-h-[40px] gap-2",
+    lg: "text-sm px-6 py-2.5 rounded-[6px] min-h-[46px] gap-2",
   };
 
   return (
     <button
-      className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
       disabled={disabled || isLoading}
       {...props}
     >

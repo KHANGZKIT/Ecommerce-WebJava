@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,22 +14,18 @@ import {
   Store,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
-  Cpu,
   LogOut,
   ExternalLink,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 
 interface NavItem {
   title: string;
   href: string;
   icon: React.ElementType;
   badge?: string;
-  badgeVariant?: "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
 }
 
 interface NavSection {
@@ -39,7 +35,7 @@ interface NavSection {
 
 const NAV_SECTIONS: NavSection[] = [
   {
-    title: "TỔNG QUAN",
+    title: "Tổng quan",
     items: [
       {
         title: "Dashboard",
@@ -49,7 +45,7 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: "QUẢN LÝ THIẾT BỊ",
+    title: "Quản lý thiết bị",
     items: [
       {
         title: "Sản phẩm & Cấu hình",
@@ -60,13 +56,11 @@ const NAV_SECTIONS: NavSection[] = [
         title: "Danh mục thiết bị",
         href: "/admin/categories",
         icon: Layers,
-        badge: "7 Nhóm",
-        badgeVariant: "outline",
       },
     ],
   },
   {
-    title: "BÁN HÀNG & GIAO DỊCH",
+    title: "Bán hàng & Giao dịch",
     items: [
       {
         title: "Đơn đặt hàng",
@@ -81,7 +75,7 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: "KHÁCH HÀNG & TIẾP THỊ",
+    title: "Khách hàng & Tiếp thị",
     items: [
       {
         title: "Người dùng & Phân quyền",
@@ -93,7 +87,6 @@ const NAV_SECTIONS: NavSection[] = [
         href: "/admin/vouchers",
         icon: TicketPercent,
         badge: "Mới",
-        badgeVariant: "warning",
       },
     ],
   },
@@ -117,59 +110,61 @@ export function AdminSidebar({
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
           onClick={onCloseMobile}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs md:hidden"
         />
       )}
 
-      {/* Sidebar Container */}
+      {/* Architectural Obsidian Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 bottom-0 left-0 z-50 flex flex-col border-r border-border bg-card transition-all duration-300 ease-in-out md:static",
-          collapsed ? "w-18" : "w-64",
+          "fixed top-0 bottom-0 left-0 z-50 flex flex-col border-r border-white/10 bg-[#0A0A0A] text-[#E5E5E5] transition-all duration-300 ease-in-out md:static",
+          collapsed ? "w-[74px]" : "w-64",
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
         {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between px-4 border-b border-border shrink-0">
+        <div className="flex h-16 items-center justify-between px-4 border-b border-white/8 shrink-0">
           <Link
             href="/admin"
-            className="flex items-center gap-2.5 overflow-hidden font-bold tracking-tight text-foreground"
+            className="flex items-center gap-2.5 overflow-hidden select-none"
           >
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-              <Cpu className="size-5 text-amber-500" />
-            </div>
+            <span className="relative flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-[#C10007] text-white font-display text-xs font-black tracking-tighter">
+              TG
+            </span>
             {!collapsed && (
-              <div className="flex flex-col truncate">
-                <span className="text-base font-extrabold tracking-wider text-foreground">
-                  TECH<span className="text-amber-600 dark:text-amber-500">GEAR</span>
+              <div className="flex flex-col truncate leading-tight">
+                <span className="font-display text-base font-extrabold tracking-tight text-white">
+                  TechGear
                 </span>
-                <span className="text-[10px] font-mono tracking-widest text-muted-foreground uppercase">
+                <span className="text-[10px] font-mono tracking-widest text-slate-400 uppercase">
                   ADMIN CONSOLE
                 </span>
               </div>
             )}
           </Link>
 
-          {/* Desktop Collapse Toggle */}
           <button
             onClick={onToggleCollapse}
-            className="hidden md:flex size-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="hidden md:flex size-7 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             title={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
           >
-            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+            {collapsed ? (
+              <ChevronRight className="size-4" />
+            ) : (
+              <ChevronLeft className="size-4" />
+            )}
           </button>
         </div>
 
-        {/* Navigation Items */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        {/* Navigation Sections */}
+        <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
           {NAV_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-1">
               {!collapsed && (
-                <div className="px-3 mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                <div className="px-3 mb-2 text-[10px] font-bold tracking-wider text-slate-400/80 uppercase">
                   {section.title}
                 </div>
               )}
@@ -188,28 +183,36 @@ export function AdminSidebar({
                       if (onCloseMobile) onCloseMobile();
                     }}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-all group relative",
+                      "flex items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-xs font-semibold transition-colors group relative",
                       isActive
-                        ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900 font-semibold shadow-xs"
-                        : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-100",
+                        ? "bg-[#C10007] text-white"
+                        : "text-[#D4D4D4] hover:bg-white/8 hover:text-white",
                       collapsed && "justify-center px-0 py-2.5"
                     )}
                     title={collapsed ? item.title : undefined}
                   >
-                    <Icon className={cn("size-4 shrink-0", isActive ? "text-amber-500 dark:text-amber-600" : "text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-100")} />
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0",
+                        isActive
+                          ? "text-white"
+                          : "text-[#A3A3A3] group-hover:text-[#FFD500]"
+                      )}
+                    />
                     {!collapsed && (
                       <span className="flex-1 truncate">{item.title}</span>
                     )}
                     {!collapsed && item.badge && (
-                      <Badge
-                        variant={item.badgeVariant || "outline"}
+                      <span
                         className={cn(
-                          "ml-auto text-[10px] px-1.5 py-0 h-4 rounded-md",
-                          isActive && "bg-zinc-800 dark:bg-zinc-200 text-zinc-100 dark:text-zinc-900 border-transparent"
+                          "ml-auto text-[10px] font-bold px-2 py-0.5 rounded-[4px]",
+                          isActive
+                            ? "bg-white/20 text-white"
+                            : "bg-[#C10007]/30 text-[#FFD500]"
                         )}
                       >
                         {item.badge}
-                      </Badge>
+                      </span>
                     )}
                   </Link>
                 );
@@ -218,45 +221,45 @@ export function AdminSidebar({
           ))}
         </div>
 
-        {/* Storefront Link & User Info Footer */}
-        <div className="border-t border-zinc-200 dark:border-zinc-800 p-3 space-y-2 shrink-0 bg-zinc-50/50 dark:bg-zinc-900/30">
-          {/* Quick link to Storefront */}
+        {/* Storefront Link & Admin Profile Footer */}
+        <div className="border-t border-white/10 p-3 space-y-2.5 shrink-0 bg-[#0A0A0A]">
           <Link
-            href="/shop"
+            href="/"
             target="_blank"
             className={cn(
-              "flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors border border-dashed border-zinc-200 dark:border-zinc-800",
+              "flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-xs font-semibold text-white hover:bg-[#C10007] transition-colors border border-white/12",
               collapsed && "justify-center px-0"
             )}
-            title="Mở Cửa Hàng TechGear"
+            title="Mở cửa hàng TechGear"
           >
-            <Store className="size-4 shrink-0 text-amber-600 dark:text-amber-500" />
+            <Store className="size-4 shrink-0 text-[#FFD500]" />
             {!collapsed && (
               <>
                 <span className="flex-1 truncate">Xem Cửa Hàng</span>
-                <ExternalLink className="size-3 shrink-0 opacity-50" />
+                <ExternalLink className="size-3 shrink-0 opacity-60" />
               </>
             )}
           </Link>
 
-          {/* User Account Bar */}
           <div
             className={cn(
-              "flex items-center gap-2.5 rounded-md p-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800",
+              "flex items-center gap-2.5 rounded-xl p-2 bg-white/5 border border-white/8",
               collapsed && "justify-center p-1.5"
             )}
           >
-            <Avatar className="size-7 shrink-0">
-              <AvatarFallback className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold">
-                AD
+            <Avatar className="size-8 shrink-0">
+              <AvatarFallback className="bg-[var(--brand)] text-white text-xs font-bold">
+                {user?.firstName ? user.firstName[0].toUpperCase() : "AD"}
               </AvatarFallback>
             </Avatar>
             {!collapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold truncate text-zinc-900 dark:text-zinc-100">
-                  {user?.firstName ? `${user.firstName} ${user.lastName || ""}` : "Quản Trị Viên"}
+                <p className="text-xs font-bold truncate text-white">
+                  {user?.firstName
+                    ? `${user.firstName} ${user.lastName || ""}`
+                    : "Quản Trị Viên"}
                 </p>
-                <p className="text-[10px] text-zinc-500 truncate">
+                <p className="text-[10px] text-slate-400 truncate">
                   {user?.email || "admin@techgear.com"}
                 </p>
               </div>
@@ -264,7 +267,7 @@ export function AdminSidebar({
             {!collapsed && (
               <button
                 onClick={() => logout()}
-                className="text-zinc-400 hover:text-red-500 p-1 rounded-md transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-white/8 transition-colors cursor-pointer"
                 title="Đăng xuất"
               >
                 <LogOut className="size-3.5" />

@@ -238,7 +238,7 @@ export default function AdminVouchersPage() {
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Chiến Dịch Nổi Bật
           </span>
-          <div className="text-xl font-bold text-amber-600 dark:text-amber-500 mt-1 truncate">
+          <div className="text-xl font-bold text-[var(--brand)] mt-1 truncate">
             Black Friday & Flash Sale
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Giảm giá thiết bị lên đến 10%</p>
@@ -295,7 +295,7 @@ export default function AdminVouchersPage() {
                   {/* Code */}
                   <TableCell>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+                      <span className="font-mono text-xs font-bold text-[var(--brand-ink)] bg-[var(--brand-soft)] px-2.5 py-0.5 rounded-full border border-[#BFDBFE]">
                         {v.code}
                       </span>
                       <button

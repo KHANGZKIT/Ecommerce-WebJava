@@ -3,13 +3,16 @@
 @custom-variant dark (&:is(.dark, .dark *));
 
 @theme inline {
+  --font-display: var(--font-sans), system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-mono), monospace;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -39,124 +42,238 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-
-  /* Storefront Tech Brand Tokens */
-  --color-obsidian: #18181B;
-  --color-alabaster: #FAFAF9;
-  --color-stone: #E7E5E4;
-  --color-signal-amber: #D97706;
-  --color-signal-amber-hover: #B45309;
 }
 
 :root {
-  /* Strict 6px control radius (Linear / shadcn-admin standard) */
-  --radius: 0.375rem;
+  /* ========================================================================
+     TECHGEAR — Exact GEARVN.COM Retail Commerce Design Tokens (v4.0)
+     ======================================================================== */
 
-  /* 100% Opaque Solid Surfaces */
-  --background: #FFFFFF;
-  --foreground: #09090B;
-  --card: #FFFFFF;
-  --card-foreground: #09090B;
-  --popover: #FFFFFF;
-  --popover-foreground: #09090B;
-  --primary: #18181B;
-  --primary-foreground: #FAFAFA;
-  --secondary: #F4F4F5;
-  --secondary-foreground: #18181B;
-  --muted: #F4F4F5;
-  --muted-foreground: #71717A;
-  --accent: #F4F4F5;
-  --accent-foreground: #18181B;
-  --destructive: #EF4444;
-  --destructive-foreground: #FAFAFA;
-  --border: #E4E4E7;
-  --input: #E4E4E7;
-  --ring: #18181B;
+  --gvn-red: #C10007;
+  --gvn-red-dark: #9F0712;
+  --gvn-red-bright: #E53935;
+  --gvn-red-soft: #FEF2F2;
+  --gvn-discount-bg: #FFE2E2;
+  --gvn-discount-text: #E7000B;
+  --gvn-blue: #155DFC;
+  --gvn-blue-soft: #EFF6FF;
+  --gvn-blue-hover: #DBEAFE;
+  --gvn-dark: #0A0A0A;
 
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #18181B;
-  --sidebar-primary: #18181B;
-  --sidebar-primary-foreground: #FAFAFA;
-  --sidebar-accent: #F4F4F5;
-  --sidebar-accent-foreground: #18181B;
-  --sidebar-border: #E4E4E7;
-  --sidebar-ring: #D4D4D8;
-}
+  --canvas: #F4F4F4;
+  --surface: #FFFFFF;
+  --surface-ice: #F5F5F5;
+  --surface-step: #EEEEEE;
+  --midnight: #0A0A0A;
+  --midnight-bar: #C10007;
+  --charcoal: #0A0A0A;
 
-.dark {
-  --background: #09090B;
-  --foreground: #FAFAFA;
-  --card: #09090B;
-  --card-foreground: #FAFAFA;
-  --popover: #09090B;
-  --popover-foreground: #FAFAFA;
-  --primary: #FAFAFA;
-  --primary-foreground: #18181B;
-  --secondary: #27272A;
-  --secondary-foreground: #FAFAFA;
-  --muted: #27272A;
-  --muted-foreground: #A1A1AA;
-  --accent: #27272A;
-  --accent-foreground: #FAFAFA;
-  --destructive: #7F1D1D;
-  --destructive-foreground: #FAFAFA;
-  --border: #27272A;
-  --input: #27272A;
-  --ring: #D4D4D8;
+  --ink: #1A1A1A;
+  --ink-muted: #666666;
+  --ink-faint: #8C8C8C;
 
-  --sidebar: #09090B;
-  --sidebar-foreground: #FAFAFA;
-  --sidebar-primary: #D97706;
+  --hairline: #E5E5E5;
+  --hairline-strong: #CCCCCC;
+
+  /* Primary Brand Accent: GearVN Red */
+  --brand: #C10007;
+  --brand-hover: #9F0712;
+  --brand-indigo: #E53935;
+  --brand-soft: #FEF2F2;
+  --brand-ink: #C10007;
+
+  /* Semantic Accents */
+  --deal: #E7000B;
+  --star: #F59E0B;
+  --ok: #16A34A;
+  --warn: #D97706;
+  --danger: #DC2626;
+
+  /* Backward-compatible aliases */
+  --signal: var(--gvn-red);
+  --signal-hover: var(--gvn-red-dark);
+  --signal-ink: var(--gvn-red);
+  --signal-soft: var(--gvn-red-soft);
+
+  --bg-canvas: var(--canvas);
+  --bg-surface: var(--surface);
+  --bg-subtle: var(--surface-ice);
+  --bg-obsidian: var(--gvn-dark);
+  --bg-obsidian-card: #161616;
+  --ink-primary: var(--ink);
+  --ink-secondary: var(--ink-muted);
+  --accent-brand: var(--gvn-red);
+  --accent-brand-hover: var(--gvn-red-dark);
+  --accent-brand-soft: var(--gvn-red-soft);
+  --line-hairline: var(--hairline);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --radius: 6px;
+
+  /* Shadcn / Tailwind v4 semantic tokens */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--gvn-red);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--surface-ice);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-ice);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--gvn-red-soft);
+  --accent-foreground: var(--gvn-red);
+  --destructive: var(--danger);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--hairline);
+  --input: var(--hairline);
+  --ring: var(--gvn-red);
+
+  --sidebar: #0A0A0A;
+  --sidebar-foreground: #E5E5E5;
+  --sidebar-primary: var(--gvn-red);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #18181B;
-  --sidebar-accent-foreground: #FAFAFA;
-  --sidebar-border: #27272A;
-  --sidebar-ring: #D97706;
+  --sidebar-accent: rgba(193, 0, 7, 0.25);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: var(--gvn-red);
 }
 
-/* Tabular numbers for price and numerical alignment */
+.font-mono,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Vietnamese typography and font smoothing optimizations */
+.font-display {
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 html {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
 }
 
-/* Safe word break for Vietnamese titles */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--gvn-red);
+  outline-offset: 2px;
+}
+
 .break-words-vi {
   word-break: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
 }
 
-/* Clean scrollbar for horizontally scrollable tables and tabs */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #ECECEC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E4E4E7;
+  background: #BDBDBD;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A1A1AA;
+  background: #888888;
 }
 
-/* Hide scrollbar utility for carousels and horizontally scrollable bars */
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ============================================================================
+   GEARVN RETAIL COMMERCE STRUCTURAL PRIMITIVES
+   ============================================================================ */
+
+@layer components {
+  .tg-container {
+    width: 100%;
+    max-width: 1380px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .tg-container {
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .tg-container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  .tg-panel {
+    background-color: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+  }
+
+  .tg-card {
+    background-color: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+  }
+
+  .tg-card-interactive {
+    background-color: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    transition:
+      border-color 160ms ease,
+      box-shadow 180ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tg-card-interactive:hover {
+      border-color: #D4D4D4;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+  }
+
+  .tg-press {
+    transition:
+      transform 120ms var(--ease-out),
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease;
+  }
+
+  .tg-press:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .tg-popover-shadow {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  }
 }

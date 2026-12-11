@@ -39,6 +39,7 @@ services:
       - "5432:5432"
     networks:
       - ecommerce-net
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d user_db"]
       interval: 5s
@@ -58,6 +59,7 @@ services:
       - "5433:5432"
     networks:
       - ecommerce-net
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d product_db"]
       interval: 5s
@@ -77,6 +79,7 @@ services:
       - "5435:5432"
     networks:
       - ecommerce-net
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d order_db"]
       interval: 5s
@@ -96,6 +99,7 @@ services:
       - "5436:5432"
     networks:
       - ecommerce-net
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d payment_db"]
       interval: 5s
@@ -116,6 +120,7 @@ services:
       - redis-data:/data
     networks:
       - ecommerce-net
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -150,7 +155,7 @@ services:
         condition: service_healthy
     networks:
       - ecommerce-net
-    restart: on-failure
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
       interval: 10s
@@ -187,7 +192,7 @@ services:
         condition: service_healthy
     networks:
       - ecommerce-net
-    restart: on-failure
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health || exit 1"]
       interval: 10s
@@ -219,7 +224,7 @@ services:
         condition: service_healthy
     networks:
       - ecommerce-net
-    restart: on-failure
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health || exit 1"]
       interval: 10s
@@ -259,7 +264,7 @@ services:
         condition: service_healthy
     networks:
       - ecommerce-net
-    restart: on-failure
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health || exit 1"]
       interval: 10s
@@ -298,4 +303,4 @@ services:
         condition: service_healthy
     networks:
       - ecommerce-net
-    restart: on-failure
+    restart: unless-stopped

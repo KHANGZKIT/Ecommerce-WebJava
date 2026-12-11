@@ -5,41 +5,122 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthContext";
 import { getCartApi } from "@/lib/api/cart";
+import { useCompare } from "@/components/catalog/CompareContext";
+import { OriginPopover, CartBadgePop } from "@/components/ui/MotionPrimitives";
+import {
+  ChevronDown,
+  Menu,
+  Search,
+  ShoppingCart,
+  User,
+  X,
+  Headphones,
+  MapPin,
+  ClipboardList,
+  LayoutDashboard,
+  Package,
+  LogOut,
+  ChevronRight,
+  Laptop,
+  Smartphone,
+  Monitor,
+  Keyboard,
+  Mouse,
+  Tablet,
+  Watch,
+  Cpu,
+  Cable,
+  AudioLines,
+  GitCompareArrows,
+} from "lucide-react";
 
-// Danh mục sản phẩm công nghệ chuẩn mực của hệ thống
-const TECH_CATEGORIES = [
-  { id: 1, name: "Laptop & Máy tính", shortName: "Laptop", href: "/category/1" },
-  { id: 13, name: "Điện thoại thông minh", shortName: "Điện thoại", href: "/category/13" },
-  { id: 10, name: "Tai nghe & Âm thanh", shortName: "Tai nghe", href: "/category/10" },
-  { id: 14, name: "Máy tính bảng", shortName: "Tablet", href: "/category/14" },
-  { id: 15, name: "Đồng hồ thông minh", shortName: "Đồng hồ", href: "/category/15" },
-  { id: 11, name: "Màn hình máy tính", shortName: "Màn hình", href: "/category/11" },
-  { id: 16, name: "Máy tính để bàn", shortName: "PC Desktop", href: "/category/16" },
-  { id: 8, name: "Bàn phím cơ", shortName: "Bàn phím", href: "/category/8" },
-  { id: 9, name: "Chuột máy tính", shortName: "Chuột", href: "/category/9" },
-  { id: 12, name: "Phụ kiện công nghệ", shortName: "Phụ kiện", href: "/category/12" },
+export const TECH_CATEGORIES = [
+  { id: 1, name: "Laptop", fullName: "Laptop Gaming & Văn phòng", href: "/category/1", icon: Laptop },
+  { id: 16, name: "PC Gaming", fullName: "PC GVN & Máy tính để bàn", href: "/category/16", icon: Cpu },
+  { id: 11, name: "Màn hình", fullName: "Màn hình Gaming & Đồ họa", href: "/category/11", icon: Monitor },
+  { id: 13, name: "Điện thoại", fullName: "Điện thoại & Flagship", href: "/category/13", icon: Smartphone },
+  { id: 8, name: "Bàn phím", fullName: "Bàn phím cơ Gaming", href: "/category/8", icon: Keyboard },
+  { id: 9, name: "Chuột", fullName: "Chuột Gaming không dây", href: "/category/9", icon: Mouse },
+  { id: 10, name: "Tai nghe", fullName: "Tai nghe & Âm thanh", href: "/category/10", icon: AudioLines },
+  { id: 12, name: "Phụ kiện", fullName: "Phụ kiện & Cáp sạc", href: "/category/12", icon: Cable },
 ];
+
+export function BrandLogo({
+  dark = false,
+  onRed = false,
+}: {
+  dark?: boolean;
+  onRed?: boolean;
+}) {
+  const isLightText = dark || onRed;
+  return (
+    <span className="inline-flex items-center gap-2 group select-none">
+      {/* Geometric Angular Gaming Shield Emblem matching GearVN proportion */}
+      <svg
+        width="34"
+        height="30"
+        viewBox="0 0 36 32"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <path
+          d="M2 3H34L27.5 14H15.5L13 18.5H24.5L18 30L2 3Z"
+          fill={isLightText ? "#FFFFFF" : "#C10007"}
+        />
+        <path
+          d="M19.5 19.5H27.5L23 27.5L19.5 19.5Z"
+          fill={onRed ? "#FFD500" : isLightText ? "#C10007" : "#0A0A0A"}
+        />
+      </svg>
+      <span className="flex flex-col leading-none">
+        <span
+          className={`font-display text-[20px] sm:text-[22px] font-black tracking-[-0.04em] uppercase ${
+            isLightText ? "text-white" : "text-[#C10007]"
+          }`}
+        >
+          TECHGEAR
+        </span>
+        <span
+          className={`text-[9px] font-bold tracking-[0.22em] uppercase mt-0.5 ${
+            isLightText ? "text-white/85" : "text-[#666666]"
+          }`}
+        >
+          TECHGEAR.VN
+        </span>
+      </span>
+    </span>
+  );
+}
 
 export function Header() {
   const pathname = usePathname();
-  const { isAuthenticated, isAdmin, logout } = useAuth();
+  const { isAuthenticated, isAdmin, user, logout } = useAuth();
+  const { items: compareItems } = useCompare();
+
+  const displayName = user?.firstName
+    ? `${user.firstName}`
+    : isAdmin
+    ? "Admin"
+    : "Tài khoản";
+
   const [cartCount, setCartCount] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const accountDropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const isCurrent = (path: string) => {
-    if (path === "/" && pathname === "/") return true;
-    if (path !== "/" && pathname.startsWith(path)) return true;
-    return false;
+    if (path === "/") return pathname === "/";
+    return pathname === path || pathname.startsWith(`${path}/`);
   };
 
-  // Đồng bộ giỏ hàng
   useEffect(() => {
     if (!isAuthenticated) {
       setCartCount(0);
@@ -47,23 +128,25 @@ export function Header() {
     }
 
     let isMounted = true;
-    getCartApi()
-      .then((cart) => {
-        if (isMounted && cart?.items) {
-          const count = cart.items.reduce((acc, item) => acc + item.quantity, 0);
-          setCartCount(count);
-        }
-      })
-      .catch(() => {
-        // Bỏ qua lỗi kết nối dịch vụ giỏ hàng tạm thời
-      });
+    const syncCart = () => {
+      getCartApi()
+        .then((cart) => {
+          if (isMounted && cart?.items) {
+            const count = cart.items.reduce((acc, item) => acc + item.quantity, 0);
+            setCartCount(count);
+          }
+        })
+        .catch(() => {});
+    };
 
+    syncCart();
+    window.addEventListener("techgear:cart-updated", syncCart);
     return () => {
       isMounted = false;
+      window.removeEventListener("techgear:cart-updated", syncCart);
     };
   }, [isAuthenticated, pathname]);
 
-  // Đóng menu và mở khóa scroll khi đổi trang
   useEffect(() => {
     setMobileMenuOpen(false);
     setMobileSearchOpen(false);
@@ -71,19 +154,29 @@ export function Header() {
     setAccountMenuOpen(false);
   }, [pathname]);
 
-  // Khóa cuộn trang khi drawer mobile đang mở
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
   }, [mobileMenuOpen]);
 
-  // Đóng dropdown khi click ra ngoài
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+      if (e.key === "Escape") {
+        setCategoryMenuOpen(false);
+        setAccountMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -100,7 +193,17 @@ export function Header() {
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const handleScroll = () => {
+      setCategoryMenuOpen(false);
+      setAccountMenuOpen(false);
+      setIsScrolled(window.scrollY > 120);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -111,562 +214,472 @@ export function Header() {
   };
 
   return (
-    <header className="w-full bg-[#FAFAF9] sticky top-0 z-50 border-b border-[#E7E5E4] font-sans">
-      {/* ============================================================== */}
-      {/* 1. DESKTOP & MOBILE TOP BAR                                    */}
-      {/* ============================================================== */}
-      <div className="w-full px-3.5 sm:px-4 lg:px-5 h-16 flex items-center justify-between gap-3 sm:gap-6">
-        {/* Left: Mobile Hamburger Toggle + TECHGEAR Logo */}
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Mobile Hamburger Button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-[#1C1917] hover:bg-[#E7E5E4]/50 transition-colors focus:outline-none focus:ring-2 focus:ring-[#D97706]/40 cursor-pointer"
-            aria-label="Mở menu danh mục"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+    <header className="w-full sticky top-0 z-50 shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
+      {/* =================================================================
+          ROW 1: EXACT GEARVN RED MAIN BAR (#C10007, 72px)
+         ================================================================= */}
+      <div className="w-full bg-[#C10007] text-white">
+        <div className="tg-container h-[68px] lg:h-[74px] flex items-center justify-between gap-3 lg:gap-5">
+          {/* Left: Mobile Trigger + Logo */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-[6px] bg-[#9F0712] text-white hover:bg-[#7F050E] transition-colors cursor-pointer"
+              aria-label="Mở menu danh mục"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
 
-          {/* Logo - Swiss Precision Wordmark */}
-          <Link
-            href="/"
-            className="flex items-center gap-1.5 group select-none py-1"
-          >
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#1C1917] transition-colors">
-              TECHGEAR
-            </span>
-            <span className="w-2 h-2 rounded-full bg-[#D97706] transition-transform group-hover:scale-125" />
-          </Link>
-        </div>
+            <Link href="/" className="shrink-0">
+              <BrandLogo onRed />
+            </Link>
+          </div>
 
-        {/* Center: Desktop Search Bar (Expands flexibly to fill available width) */}
-        <div className="hidden md:flex flex-1 max-w-xl lg:max-w-2xl xl:max-w-3xl mx-3 lg:mx-8">
-          <form onSubmit={handleSearch} className="relative w-full">
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 pointer-events-none text-[#78716C]">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
+          {/* Center: Clean White Rounded-[6px] Search Bar matching GearVN */}
+          <div className="hidden md:flex flex-1 max-w-[540px]">
+            <form
+              onSubmit={handleSearch}
+              className="relative flex items-center w-full h-[42px] rounded-[6px] bg-white shadow-sm overflow-hidden"
+            >
               <input
+                ref={searchInputRef}
                 type="text"
-                placeholder="Tìm laptop, điện thoại, bàn phím cơ, màn hình..."
+                placeholder="Bạn cần tìm gì?"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-10 pl-10 pr-24 bg-white hover:bg-white focus:bg-white text-[#1C1917] placeholder:text-[#78716C] text-sm rounded-lg border border-[#E7E5E4] hover:border-[#1C1917]/40 focus:border-[#1C1917] focus:ring-2 focus:ring-[#1C1917]/10 outline-none transition-all"
+                className="flex-1 h-full pl-4 pr-2 bg-transparent text-[13.5px] text-[#1A1A1A] placeholder:text-[#737373] outline-none"
               />
-              <div className="absolute right-1.5 flex items-center gap-1">
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="w-6 h-6 rounded-full flex items-center justify-center text-[#A8A29E] hover:text-[#1C1917] hover:bg-[#F5F5F4] transition-colors cursor-pointer"
-                    aria-label="Xóa nội dung tìm kiếm"
-                  >
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  className="h-7 px-3 bg-[#1C1917] hover:bg-[#292524] active:scale-95 text-white text-xs font-semibold rounded-md transition-all flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D97706]"
-                >
-                  <span>Tìm</span>
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-
-        {/* Right: Actions (Mobile Search Button, Cart, Auth) */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Mobile Search Toggle Icon */}
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-[#1C1917] hover:bg-[#E7E5E4]/50 transition-colors cursor-pointer"
-            aria-label="Tìm kiếm sản phẩm"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </button>
-
-          {/* Cart Button */}
-          <Link
-            href="/cart"
-            className="relative flex items-center gap-2 px-2.5 sm:px-3 h-10 rounded-lg text-[#1C1917] hover:bg-[#E7E5E4]/50 transition-colors"
-            aria-label="Giỏ hàng"
-          >
-            <div className="relative flex items-center justify-center">
-              <svg className="w-5 h-5 text-[#1C1917] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-              {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#D97706] rounded-full border border-white">
-                  {cartCount}
-                </span>
-              )}
-            </div>
-            <span className="hidden lg:inline text-xs font-semibold text-[#1C1917]">
-              Giỏ hàng
-            </span>
-          </Link>
-
-          {/* User Account Section */}
-          {isAuthenticated ? (
-            <div className="relative" ref={accountDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setAccountMenuOpen(!accountMenuOpen)}
-                className="flex items-center gap-2 h-10 px-2 sm:px-3 rounded-lg border border-[#E7E5E4] hover:border-[#1C1917] hover:bg-white transition-colors cursor-pointer"
-              >
-                <div className="w-6 h-6 rounded-full bg-[#E7E5E4] text-[#1C1917] flex items-center justify-center font-bold text-xs shrink-0">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
-                </div>
-                <div className="hidden lg:flex flex-col text-left leading-tight">
-                  <span className="text-[11px] text-[#78716C] font-normal">Tài khoản</span>
-                  <span className="text-xs font-semibold text-[#1C1917] truncate max-w-[80px]">Thành viên</span>
-                </div>
-                <svg className={`w-3.5 h-3.5 text-[#78716C] transition-transform ${accountMenuOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {/* Account Dropdown */}
-              {accountMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-[#E7E5E4] rounded-lg shadow-sm py-1.5 z-50">
-                  <div className="px-3.5 py-2 border-b border-[#E7E5E4]">
-                    <p className="text-xs text-[#78716C]">Đã đăng nhập</p>
-                    <p className="text-sm font-semibold text-[#1C1917]">Khách hàng TECHGEAR</p>
-                  </div>
-                  <Link
-                    href="/orders"
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:bg-[#FAFAF9] transition-colors"
-                  >
-                    <svg className="w-4 h-4 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                    </svg>
-                    <span>Đơn hàng của tôi</span>
-                  </Link>
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:bg-[#FAFAF9] transition-colors"
-                  >
-                    <svg className="w-4 h-4 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <span>Thông tin tài khoản</span>
-                  </Link>
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#1C1917] bg-[#FAFAF9] hover:bg-[#E7E5E4] transition-colors"
-                    >
-                      <svg className="w-4 h-4 text-[#D97706]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <span>Quản trị hệ thống</span>
-                    </Link>
-                  )}
-                  <div className="h-px bg-[#E7E5E4] my-1"></div>
-                  <button
-                    onClick={() => {
-                      setAccountMenuOpen(false);
-                      logout();
-                    }}
-                    className="flex items-center gap-2.5 w-full text-left px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
-                  >
-                    <svg className="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                    </svg>
-                    <span>Đăng xuất</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center px-3 h-8.5 text-xs font-semibold text-[#1C1917] hover:bg-[#E7E5E4]/50 rounded-lg transition-colors"
-              >
-                Đăng nhập
-              </Link>
-              <Link
-                href="/register"
-                className="hidden sm:inline-flex items-center justify-center px-3.5 h-8.5 text-xs font-semibold text-white bg-[#1C1917] hover:bg-[#292524] active:bg-black rounded-lg transition-colors"
-              >
-                Đăng ký
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile Expandable Search Row */}
-      {mobileSearchOpen && (
-        <div className="md:hidden px-4 pb-3 pt-1 border-t border-[#E7E5E4] bg-[#FAFAF9]">
-          <form onSubmit={handleSearch} className="relative w-full">
-            <input
-              type="text"
-              placeholder="Tìm laptop, điện thoại, bàn phím..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              autoFocus
-              className="w-full h-10 pl-4 pr-20 bg-white border border-[#E7E5E4] rounded-lg text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#1C1917] focus:ring-2 focus:ring-[#1C1917]/10 outline-none"
-            />
-            <div className="absolute right-1.5 top-1.5 flex items-center gap-1">
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[#A8A29E] hover:text-[#1C1917] transition-colors cursor-pointer"
-                  aria-label="Xóa nội dung tìm kiếm"
+                  className="w-8 h-8 flex items-center justify-center text-[#737373] hover:text-[#1A1A1A] cursor-pointer"
+                  aria-label="Xóa từ khóa"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="w-4 h-4" />
                 </button>
               )}
               <button
                 type="submit"
-                className="h-7 px-2.5 bg-[#1C1917] text-white rounded text-xs font-semibold cursor-pointer active:scale-95 transition-all"
+                aria-label="Tìm kiếm sản phẩm"
+                className="h-full px-3.5 text-[#333333] hover:text-[#C10007] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                Tìm
+                <Search className="w-[18px] h-[18px] stroke-[2.2]" />
               </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ============================================================== */}
-      {/* 2. DESKTOP NAVIGATION TIER (Row 2)                              */}
-      {/* ============================================================== */}
-      <div className="hidden md:block bg-[#FAFAF9] border-t border-[#E7E5E4]">
-        <div className="w-full px-3.5 sm:px-4 lg:px-5 h-11 flex items-center justify-between gap-4 text-xs font-medium">
-          {/* Left: Category Dropdown Trigger + Main Nav Links */}
-          <div className="flex items-center gap-1 lg:gap-2 shrink-0">
-            {/* Categories Dropdown */}
-            <div className="relative" ref={categoryDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setCategoryMenuOpen(!categoryMenuOpen)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-md font-semibold text-xs tracking-tight transition-all cursor-pointer ${
-                  categoryMenuOpen
-                    ? "bg-[#1C1917] text-white"
-                    : "bg-white text-[#1C1917] border border-[#E7E5E4] hover:border-[#1C1917]"
-                }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
-                </svg>
-                <span>DANH MỤC SẢN PHẨM</span>
-                <svg className={`w-3.5 h-3.5 transition-transform ${categoryMenuOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {/* Categories Flyout Menu */}
-              {categoryMenuOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-64 bg-white border border-[#E7E5E4] rounded-lg shadow-sm py-2 z-50">
-                  <div className="px-3.5 py-1.5 text-[11px] font-bold text-[#78716C] uppercase tracking-wider">
-                    Phân loại thiết bị
-                  </div>
-                  {TECH_CATEGORIES.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      href={cat.href}
-                      className="flex items-center justify-between px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:bg-[#FAFAF9] hover:text-[#D97706] transition-colors"
-                    >
-                      <span>{cat.name}</span>
-                      <svg className="w-3.5 h-3.5 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </Link>
-                  ))}
-                  <div className="h-px bg-[#E7E5E4] my-1.5" />
-                  <Link
-                    href="/shop"
-                    className="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-[#1C1917] hover:text-[#D97706] hover:bg-[#FAFAF9] transition-colors"
-                  >
-                    <span>Xem toàn bộ danh mục</span>
-                    <span className="text-[11px]">→</span>
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            <div className="h-4 w-px bg-[#E7E5E4] mx-2" />
-
-            {/* Direct Page Links */}
-            <Link
-              href="/"
-              className={`px-3 py-1.5 rounded-md transition-colors ${
-                isCurrent("/") && pathname === "/"
-                  ? "text-[#1C1917] font-bold bg-[#E7E5E4]/60"
-                  : "text-[#78716C] hover:text-[#1C1917] hover:bg-[#E7E5E4]/40"
-              }`}
-            >
-              Trang chủ
-            </Link>
-            <Link
-              href="/shop"
-              className={`px-3 py-1.5 rounded-md transition-colors ${
-                isCurrent("/shop")
-                  ? "text-[#1C1917] font-bold bg-[#E7E5E4]/60"
-                  : "text-[#78716C] hover:text-[#1C1917] hover:bg-[#E7E5E4]/40"
-              }`}
-            >
-              Tất cả sản phẩm
-            </Link>
-            <Link
-              href="/search"
-              className={`px-3 py-1.5 rounded-md transition-colors ${
-                isCurrent("/search")
-                  ? "text-[#1C1917] font-bold bg-[#E7E5E4]/60"
-                  : "text-[#78716C] hover:text-[#1C1917] hover:bg-[#E7E5E4]/40"
-              }`}
-            >
-              Tìm kiếm nâng cao
-            </Link>
+            </form>
           </div>
 
-          {/* Right: Quick Category Shortcuts (Flex across available space, scroll smoothly if tight) */}
-          <div className="hidden lg:flex items-center gap-1 xl:gap-2 text-[#78716C] overflow-x-auto hide-scrollbar">
-            {TECH_CATEGORIES.slice(0, 8).map((cat) => (
+          {/* Right: GearVN Utility Cluster (Hotline, Showroom, Orders, Dark Cart, Dark Login) */}
+          <div className="flex items-center gap-2 lg:gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-[6px] bg-[#9F0712] text-white cursor-pointer"
+              aria-label="Tìm kiếm"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            {/* Hotline */}
+            <Link
+              href="/shop"
+              className="hidden xl:inline-flex items-center gap-2 text-white hover:opacity-90 transition-opacity"
+            >
+              <Headphones className="w-5 h-5 shrink-0 stroke-[1.9]" />
+              <span className="flex flex-col leading-[1.2] text-[12px]">
+                <span className="text-white/85 font-medium">Hotline</span>
+                <span className="font-bold tracking-tight">1900.1000</span>
+              </span>
+            </Link>
+
+            {/* Showroom */}
+            <Link
+              href="/shop"
+              className="hidden xl:inline-flex items-center gap-2 text-white hover:opacity-90 transition-opacity"
+            >
+              <MapPin className="w-5 h-5 shrink-0 stroke-[1.9]" />
+              <span className="flex flex-col leading-[1.2] text-[12px]">
+                <span className="text-white/85 font-medium">Hệ thống</span>
+                <span className="font-bold">Showroom</span>
+              </span>
+            </Link>
+
+            {/* Tra cứu đơn hàng */}
+            <Link
+              href="/orders"
+              className="hidden lg:inline-flex items-center gap-2 text-white hover:opacity-90 transition-opacity"
+            >
+              <ClipboardList className="w-5 h-5 shrink-0 stroke-[1.9]" />
+              <span className="flex flex-col leading-[1.2] text-[12px]">
+                <span className="text-white/85 font-medium">Tra cứu</span>
+                <span className="font-bold">đơn hàng</span>
+              </span>
+            </Link>
+
+            {isAuthenticated && isAdmin && (
               <Link
-                key={cat.id}
-                href={cat.href}
-                className={`px-2.5 py-1 rounded-md text-xs whitespace-nowrap transition-colors shrink-0 ${
-                  isCurrent(cat.href)
-                    ? "text-[#1C1917] font-semibold bg-[#E7E5E4]/60"
-                    : "hover:text-[#1C1917] hover:bg-[#E7E5E4]/40"
-                }`}
+                href="/admin"
+                className="hidden lg:inline-flex items-center gap-1.5 h-[40px] px-3 rounded-[6px] bg-[#9F0712] hover:bg-[#7F050E] text-white text-xs font-bold transition-colors border border-white/15"
               >
-                {cat.shortName}
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Admin</span>
               </Link>
-            ))}
+            )}
+
+            {/* GearVN Dark Cart Button (#0A0A0A) */}
+            <Link
+              href="/cart"
+              className="relative inline-flex items-center justify-center w-[42px] h-[40px] rounded-[6px] bg-[#0A0A0A] hover:bg-[#222222] text-white transition-colors tg-press shrink-0"
+              aria-label="Giỏ hàng"
+              title="Giỏ hàng"
+            >
+              <ShoppingCart className="w-[18px] h-[18px]" />
+              <CartBadgePop count={cartCount} />
+            </Link>
+
+            {/* GearVN Dark Login / Account Button (#0A0A0A) */}
+            {isAuthenticated ? (
+              <div className="relative" ref={accountDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen(!accountMenuOpen)}
+                  className="inline-flex items-center gap-2 h-[40px] px-3.5 rounded-[6px] bg-[#0A0A0A] hover:bg-[#222222] text-white transition-colors cursor-pointer"
+                >
+                  <User className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline text-[13px] font-semibold max-w-[92px] truncate">
+                    {displayName}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-white/75 transition-transform ${
+                      accountMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <OriginPopover
+                  open={accountMenuOpen}
+                  origin="top-right"
+                  className="absolute right-0 top-full mt-2 w-56 bg-white border border-[#E5E5E5] rounded-[8px] tg-popover-shadow py-1.5 z-50 text-[#1A1A1A]"
+                >
+                  <div className="px-4 py-2.5 border-b border-[#E5E5E5] bg-[#F5F5F5]">
+                    <p className="text-[11px] text-[#666666]">Tài khoản thành viên</p>
+                    <p className="text-xs font-bold text-[#1A1A1A] truncate mt-0.5">
+                      {user?.firstName
+                        ? `${user.firstName} ${user.lastName || ""}`.trim()
+                        : displayName}
+                    </p>
+                  </div>
+                  <div className="py-1">
+                    <Link
+                      href="/orders"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#1A1A1A] hover:bg-[#FEF2F2] hover:text-[#C10007] transition-colors"
+                    >
+                      <Package className="w-4 h-4 text-[#666666]" />
+                      Đơn hàng của tôi
+                    </Link>
+                    <Link
+                      href="/profile"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#1A1A1A] hover:bg-[#FEF2F2] hover:text-[#C10007] transition-colors"
+                    >
+                      <User className="w-4 h-4 text-[#666666]" />
+                      Hồ sơ cá nhân
+                    </Link>
+                    <Link
+                      href="/compare"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#1A1A1A] hover:bg-[#FEF2F2] hover:text-[#C10007] transition-colors"
+                    >
+                      <GitCompareArrows className="w-4 h-4 text-[#666666]" />
+                      So sánh cấu hình ({compareItems.length})
+                    </Link>
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-[#C10007] hover:bg-[#FEF2F2] transition-colors"
+                      >
+                        <LayoutDashboard className="w-4 h-4" />
+                        Quản trị hệ thống
+                      </Link>
+                    )}
+                  </div>
+                  <div className="border-t border-[#E5E5E5] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Đăng xuất
+                    </button>
+                  </div>
+                </OriginPopover>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 h-[40px] px-3.5 sm:px-4 rounded-[6px] bg-[#0A0A0A] hover:bg-[#222222] text-white text-[13px] font-semibold transition-colors shrink-0"
+              >
+                <User className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">Đăng nhập</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ============================================================== */}
-      {/* 3. MOBILE NAVIGATION DRAWER (Slideout Menu)                    */}
-      {/* ============================================================== */}
+      {/* =================================================================
+          ROW 2: SMART COLLAPSING WHITE SUB-NAV BAR (hides on scroll > 120px)
+         ================================================================= */}
+      <div
+        className={`hidden md:block w-full bg-white transition-all duration-200 ease-out ${
+          isScrolled
+            ? "max-h-0 opacity-0 pointer-events-none overflow-hidden border-b-0"
+            : "max-h-[44px] opacity-100 overflow-visible border-b border-[#E5E5E5]"
+        }`}
+      >
+        <div className="tg-container h-[42px] flex items-center gap-5">
+          {/* Left Red DANH MỤC Trigger */}
+          <div
+            className="relative shrink-0 pr-5 border-r border-[#E5E5E5]"
+            ref={categoryDropdownRef}
+          >
+            <button
+              type="button"
+              onClick={() => setCategoryMenuOpen(!categoryMenuOpen)}
+              className="inline-flex items-center gap-2 text-[12.5px] font-extrabold uppercase tracking-wide text-[#C10007] hover:text-[#9F0712] cursor-pointer py-1"
+            >
+              <Menu className="w-4 h-4 stroke-[2.5]" />
+              <span>DANH MỤC</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                  categoryMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            <OriginPopover
+              open={categoryMenuOpen}
+              origin="top-left"
+              className="absolute left-0 top-full mt-2 w-[270px] bg-white border border-[#E5E5E5] rounded-[8px] tg-popover-shadow py-1.5 z-50"
+            >
+              <div className="py-0.5">
+                {TECH_CATEGORIES.map((cat) => {
+                  const IconComp = cat.icon;
+                  return (
+                    <Link
+                      key={cat.id}
+                      href={cat.href}
+                      className={`flex items-center justify-between px-3.5 py-2 text-[13px] transition-colors ${
+                        isCurrent(cat.href)
+                          ? "bg-[#FEF2F2] font-bold text-[#C10007]"
+                          : "text-[#1A1A1A] hover:bg-[#FEF2F2] hover:text-[#C10007]"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 min-w-0">
+                        <IconComp className="w-4 h-4 text-[#666666] shrink-0" />
+                        <span className="truncate">{cat.fullName}</span>
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#999999] shrink-0" />
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="border-t border-[#E5E5E5] mt-1 pt-1 px-2">
+                <Link
+                  href="/shop"
+                  className="flex items-center justify-between px-2.5 py-2 text-xs font-bold text-[#155DFC] hover:bg-[#EFF6FF] rounded-[4px] transition-colors"
+                >
+                  <span>Xem tất cả sản phẩm</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </OriginPopover>
+          </div>
+
+          {/* Horizontal Uppercase Sub-Nav Links matching GearVN (zero clipping at 1280/1440px) */}
+          <nav
+            aria-label="Điều hướng nhanh"
+            className="flex-1 flex items-center gap-5 lg:gap-6 overflow-x-auto hide-scrollbar"
+          >
+            {[
+              { label: "KHUYẾN MÃI HOT", href: "/shop?sort=price,asc" },
+              { label: "PC GAMING", href: "/category/16" },
+              { label: "LAPTOP GAMING", href: "/category/1" },
+              { label: "MÀN HÌNH", href: "/category/11" },
+              { label: "BÀN PHÍM & CHUỘT", href: "/category/8" },
+              { label: "ĐIỆN THOẠI", href: "/category/13" },
+              { label: "TAI NGHE", href: "/category/10" },
+              { label: "SO SÁNH", href: "/compare", badge: compareItems.length },
+              { label: "TẤT CẢ SẢN PHẨM", href: "/shop" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.01em] whitespace-nowrap py-2 transition-colors ${
+                  isCurrent(item.href.split("?")[0]) && item.href !== "/shop?sort=price,asc"
+                    ? "text-[#C10007]"
+                    : "text-[#1A1A1A] hover:text-[#C10007]"
+                }`}
+              >
+                <span>{item.label}</span>
+                {item.badge ? (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-[4px] bg-[#C10007] text-white text-[10px] font-bold tabular-nums">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      {/* Mobile Search Bar */}
+      {mobileSearchOpen && (
+        <div className="md:hidden px-3 py-2.5 bg-[#9F0712] border-t border-white/10">
+          <form
+            onSubmit={handleSearch}
+            className="flex items-center rounded-[6px] bg-white overflow-hidden"
+          >
+            <input
+              type="text"
+              placeholder="Bạn cần tìm gì?"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              autoFocus
+              className="flex-1 h-10 px-3.5 text-sm text-[#1A1A1A] outline-none"
+            />
+            <button
+              type="submit"
+              className="h-10 px-4 bg-[#0A0A0A] text-white text-xs font-bold cursor-pointer"
+            >
+              Tìm
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/40 transition-opacity"
+            className="fixed inset-0 bg-black/55"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-
-          {/* Slideout Panel */}
-          <div className="relative w-4/5 max-w-sm bg-[#FAFAF9] h-full flex flex-col shadow-xl z-10 animate-in slide-in-from-left duration-200">
-            {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-[#E7E5E4] flex items-center justify-between">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-1.5"
-              >
-                <span className="text-xl font-black tracking-tight text-[#1C1917]">
-                  TECHGEAR
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+          <div className="relative w-4/5 max-w-sm bg-white h-full flex flex-col z-10 shadow-2xl">
+            <div className="px-4 h-16 bg-[#C10007] text-white flex items-center justify-between">
+              <Link href="/" onClick={() => setMobileMenuOpen(false)}>
+                <BrandLogo onRed />
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#78716C] hover:bg-[#E7E5E4]/50 hover:text-[#1C1917] transition-colors cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-[6px] bg-[#9F0712] text-white cursor-pointer"
                 aria-label="Đóng menu"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Drawer Body - Scrollable */}
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
-              {/* Mobile Search Inside Drawer */}
-              <form onSubmit={handleSearch} className="relative">
-                <input
-                  type="text"
-                  placeholder="Tìm sản phẩm..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-10 pl-9 pr-14 bg-white border border-[#E7E5E4] rounded-lg text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#1C1917] outline-none"
-                />
-                <div className="absolute left-3 top-3 text-[#78716C] pointer-events-none">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </div>
-                <button
-                  type="submit"
-                  className="absolute right-1.5 top-1.5 h-7 px-2.5 bg-[#1C1917] text-white rounded text-xs font-semibold cursor-pointer"
-                >
-                  Tìm
-                </button>
-              </form>
-
-              {/* Main Pages */}
-              <div>
-                <p className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider mb-2">
-                  Trang chính
-                </p>
-                <div className="space-y-1">
+            <div className="flex-1 overflow-y-auto p-4 space-y-5">
+              <div className="space-y-1">
+                {[
+                  { label: "Trang chủ", href: "/" },
+                  { label: "Tất cả khuyến mãi", href: "/shop?sort=price,asc" },
+                  { label: "Tất cả sản phẩm", href: "/shop" },
+                  { label: "So sánh cấu hình", href: "/compare" },
+                  { label: "Tra cứu đơn hàng", href: "/orders" },
+                ].map((nav) => (
                   <Link
-                    href="/"
+                    key={nav.href}
+                    href={nav.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      isCurrent("/") && pathname === "/"
-                        ? "bg-[#E7E5E4] text-[#1C1917] font-semibold"
-                        : "text-[#1C1917] hover:bg-[#E7E5E4]/50"
+                    className={`block px-3 py-2.5 rounded-[6px] text-sm font-semibold ${
+                      isCurrent(nav.href)
+                        ? "bg-[#FEF2F2] text-[#C10007]"
+                        : "text-[#1A1A1A] hover:bg-[#F5F5F5]"
                     }`}
                   >
-                    <svg className="w-4 h-4 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                    </svg>
-                    <span>Trang chủ</span>
+                    {nav.label}
                   </Link>
-                  <Link
-                    href="/shop"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      isCurrent("/shop")
-                        ? "bg-[#E7E5E4] text-[#1C1917] font-semibold"
-                        : "text-[#1C1917] hover:bg-[#E7E5E4]/50"
-                    }`}
-                  >
-                    <svg className="w-4 h-4 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                    </svg>
-                    <span>Tất cả sản phẩm</span>
-                  </Link>
-                  <Link
-                    href="/search"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                      isCurrent("/search")
-                        ? "bg-[#E7E5E4] text-[#1C1917] font-semibold"
-                        : "text-[#1C1917] hover:bg-[#E7E5E4]/50"
-                    }`}
-                  >
-                    <svg className="w-4 h-4 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <span>Tìm kiếm & Bộ lọc</span>
-                  </Link>
-                </div>
+                ))}
               </div>
 
-              {/* Categories */}
               <div>
-                <p className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider mb-2">
+                <p className="text-[11px] font-bold uppercase text-[#666666] px-2 mb-2">
                   Danh mục sản phẩm
                 </p>
-                <div className="space-y-1">
-                  {TECH_CATEGORIES.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      href={cat.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                        isCurrent(cat.href)
-                          ? "bg-[#E7E5E4] text-[#1C1917] font-semibold"
-                          : "text-[#1C1917] hover:bg-[#E7E5E4]/50"
-                      }`}
-                    >
-                      <span>{cat.name}</span>
-                      <svg className="w-4 h-4 text-[#78716C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </Link>
-                  ))}
+                <div className="divide-y divide-[#E5E5E5] border border-[#E5E5E5] rounded-[8px] overflow-hidden">
+                  {TECH_CATEGORIES.map((cat) => {
+                    const IconComp = cat.icon;
+                    return (
+                      <Link
+                        key={cat.id}
+                        href={cat.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between px-3.5 py-2.5 text-xs font-medium text-[#1A1A1A] hover:bg-[#FEF2F2] hover:text-[#C10007]"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <IconComp className="w-4 h-4 text-[#C10007]" />
+                          <span>{cat.fullName}</span>
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#999999]" />
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
-            {/* Drawer Footer - User Action */}
-            <div className="p-4 border-t border-[#E7E5E4] bg-white">
+            <div className="p-4 border-t border-[#E5E5E5] bg-[#F5F5F5]">
               {isAuthenticated ? (
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2.5 px-2 py-1">
-                    <div className="w-8 h-8 rounded-full bg-[#1C1917] text-white flex items-center justify-center font-bold text-xs">
-                      TG
-                    </div>
-                    <div>
-                      <p className="text-xs text-[#78716C]">Xin chào</p>
-                      <p className="text-sm font-semibold text-[#1C1917]">Thành viên TECHGEAR</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/orders"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="text-center py-2 text-xs font-semibold text-[#1C1917] bg-[#FAFAF9] border border-[#E7E5E4] rounded-lg hover:border-[#1C1917]"
+                      className="text-center py-2.5 text-xs font-bold bg-white border border-[#E5E5E5] rounded-[6px] text-[#1A1A1A]"
                     >
                       Đơn hàng
                     </Link>
                     <Link
                       href="/profile"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="text-center py-2 text-xs font-semibold text-[#1C1917] bg-[#FAFAF9] border border-[#E7E5E4] rounded-lg hover:border-[#1C1917]"
+                      className="text-center py-2.5 text-xs font-bold bg-white border border-[#E5E5E5] rounded-[6px] text-[#1A1A1A]"
                     >
                       Tài khoản
                     </Link>
                   </div>
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block text-center py-2 text-xs font-semibold text-[#1C1917] bg-[#FAFAF9] border border-[#E7E5E4] rounded-lg hover:border-[#1C1917]"
-                    >
-                      Quản trị hệ thống
-                    </Link>
-                  )}
                   <button
+                    type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       logout();
                     }}
-                    className="w-full py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    className="w-full py-2.5 text-xs font-bold text-[#DC2626] border border-[#FECACA] bg-[#FEF2F2] rounded-[6px] cursor-pointer"
                   >
                     Đăng xuất
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href="/login"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-center py-2.5 text-xs font-semibold text-[#1C1917] bg-[#FAFAF9] border border-[#E7E5E4] rounded-lg hover:bg-white"
-                    >
-                      Đăng nhập
-                    </Link>
-                    <Link
-                      href="/register"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-center py-2.5 text-xs font-semibold text-white bg-[#1C1917] rounded-lg hover:bg-[#292524]"
-                    >
-                      Đăng ký
-                    </Link>
-                  </div>
-                  <p className="text-[11px] text-center text-[#78716C]">
-                    Đăng nhập để nhận ưu đãi và quản lý đơn hàng
-                  </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-center py-2.5 text-xs font-bold bg-[#0A0A0A] text-white rounded-[6px]"
+                  >
+                    Đăng nhập
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-center py-2.5 text-xs font-bold bg-[#C10007] text-white rounded-[6px]"
+                  >
+                    Đăng ký
+                  </Link>
                 </div>
               )}
             </div>

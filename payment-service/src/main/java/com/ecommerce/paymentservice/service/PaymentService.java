@@ -377,6 +377,12 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
+    public List<PaymentResponse> getAllPayments() {
+        return paymentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(this::toDto).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public PaymentResponse getPaymentById(Long id) {
         return toDto(paymentRepository.findById(id)
                 .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + id)));

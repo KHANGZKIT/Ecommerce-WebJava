@@ -1,15 +1,23 @@
 import type { NextConfig } from "next";
 
+const backendBaseUrl = (
+  process.env.BACKEND_API_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  "http://localhost:8080"
+).replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
         source: "/api/:path*",
-        destination: "http://localhost:8080/api/:path*",
+        destination: `${backendBaseUrl}/api/:path*`,
       },
     ];
   },
-  /* config options here */
+  images: {
+    unoptimized: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

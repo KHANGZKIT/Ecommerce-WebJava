@@ -1,11 +1,22 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  ShoppingCart,
+  MapPin,
+  CreditCard,
+  PackageCheck,
+  ShieldCheck,
+  ArrowLeft,
+  ArrowRight,
+  AlertCircle,
+} from "lucide-react";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { ProtectedRoute } from "@/features/auth/AuthGuard";
 import { formatVndPrice } from "@/components/product/ProductCard";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getCartApi } from "@/lib/api/cart";
 import { checkoutApi } from "@/lib/api/checkout";
 import { ApiError } from "@/lib/api/client";
@@ -27,40 +38,40 @@ const PAYMENT_METHODS: PaymentOption[] = [
     label: "Ví MoMo",
     desc: "Cổng thanh toán MoMo Sandbox — quét mã QR hoặc liên kết ví",
     available: true,
-    badge: "Kích hoạt",
+    badge: "Khả dụng",
   },
   {
     id: "CREDIT_CARD",
     label: "Thẻ Quốc Tế",
-    desc: "Visa, MasterCard, JCB (Chưa triển khai)",
+    desc: "Visa, MasterCard, JCB (Sắp ra mắt)",
     available: false,
     badge: "Sắp có",
   },
   {
     id: "DEBIT_CARD",
     label: "Thẻ ATM Nội Địa",
-    desc: "Napas (Chưa triển khai)",
+    desc: "Napas (Sắp ra mắt)",
     available: false,
     badge: "Sắp có",
   },
   {
     id: "UPI",
     label: "VNPAY QR",
-    desc: "Cổng VNPAY (Chưa triển khai / kiểm thử trong giai đoạn này)",
+    desc: "Cổng VNPAY (Đang bảo trì)",
     available: false,
     badge: "Chưa hỗ trợ",
   },
   {
     id: "NET_BANKING",
     label: "Internet Banking",
-    desc: "Chuyển khoản trực tuyến (Chưa triển khai)",
+    desc: "Chuyển khoản trực tuyến (Sắp ra mắt)",
     available: false,
     badge: "Sắp có",
   },
   {
     id: "WALLET",
     label: "Ví Điện Tử Khác",
-    desc: "ZaloPay, ShopeePay (Chưa triển khai)",
+    desc: "ZaloPay, ShopeePay (Sắp ra mắt)",
     available: false,
     badge: "Sắp có",
   },
@@ -73,17 +84,14 @@ function CheckoutContent() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [cartError, setCartError] = useState<string | null>(null);
 
-  // Form State
   const [shippingAddress, setShippingAddress] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MOMO");
   const [notes, setNotes] = useState<string>("");
 
-  // Submission State
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Load Real Cart from API
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
@@ -113,24 +121,18 @@ function CheckoutContent() {
     };
   }, []);
 
-  // Form Submission
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Prevent double-submit
     if (isSubmitting) return;
 
-    // Reset previous errors
     setValidationError(null);
     setSubmitError(null);
 
-    // Validate cart presence
     if (!cart || !cart.items || cart.items.length === 0) {
       setValidationError("Giỏ hàng của bạn đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.");
       return;
     }
 
-    // Validate delivery address (per backend @Size(min=10, max=500))
     const trimmedAddress = shippingAddress.trim();
     if (!trimmedAddress || trimmedAddress.length < 10) {
       setValidationError("Địa chỉ giao hàng phải có ít nhất 10 ký tự.");
@@ -141,22 +143,21 @@ function CheckoutContent() {
       return;
     }
 
-    // Validate notes (max 500 chars)
     const trimmedNotes = notes.trim();
     if (trimmedNotes.length > 500) {
       setValidationError("Ghi chú đơn hàng không được vượt quá 500 ký tự.");
       return;
     }
 
-    // Validate payment method integration status
     if (paymentMethod !== "MOMO") {
-      setValidationError("Phương thức thanh toán đã chọn chưa được kích hoạt. Hiện tại TECHGEAR chỉ hỗ trợ thanh toán qua Ví MoMo Sandbox (VNPAY chưa được triển khai/kiểm thử).");
+      setValidationError(
+        "Phương thức thanh toán đã chọn chưa được kích hoạt. Hiện tại TechGear hỗ trợ thanh toán qua Ví MoMo Sandbox."
+      );
       return;
     }
 
     setIsSubmitting(true);
 
-    // Generate explicit idempotency key at submission layer (per backend OrderController requirement)
     const idempotencyKey =
       typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
@@ -171,13 +172,11 @@ function CheckoutContent() {
 
       const res: CheckoutResponse = await checkoutApi(payload, idempotencyKey);
 
-      // If gateway payment URL is returned (e.g. MoMo Sandbox), redirect immediately to checkout URL
       if (res.payUrl) {
         window.location.href = res.payUrl;
         return;
       }
 
-      // Navigate to /payment-result with backend response metadata
       const orderIdParam = res.orderId ? `&orderId=${res.orderId}` : "";
       const statusParam = `status=${encodeURIComponent(res.status || "CONFIRMED")}`;
       const amountParam = res.totalAmount
@@ -199,51 +198,39 @@ function CheckoutContent() {
     }
   };
 
-  // =========================================================================
-  // 1. LOADING SKELETON
-  // =========================================================================
   if (isLoading) {
     return (
-      <div className="py-8">
-        <div className="h-4 w-32 bg-stone-200 rounded mb-2 animate-pulse" />
-        <div className="h-8 w-48 bg-stone-200 rounded mb-8 animate-pulse" />
+      <div className="space-y-6 animate-pulse">
+        <div className="h-8 w-56 bg-[var(--surface-step)] rounded-xl" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <div className="h-48 bg-white border border-stone-200 rounded-xl p-6 animate-pulse" />
-            <div className="h-44 bg-white border border-stone-200 rounded-xl p-6 animate-pulse" />
-            <div className="h-36 bg-white border border-stone-200 rounded-xl p-6 animate-pulse" />
+            <div className="h-56 tg-card" />
+            <div className="h-48 tg-card" />
           </div>
-          <div className="lg:col-span-4">
-            <div className="h-64 bg-white border border-stone-200 rounded-xl p-6 animate-pulse" />
-          </div>
+          <div className="lg:col-span-4 h-72 tg-card" />
         </div>
       </div>
     );
   }
 
-  // =========================================================================
-  // 2. ERROR LOADING CART
-  // =========================================================================
   if (cartError || !cart) {
     return (
-      <div className="py-12">
-        <div className="p-8 border border-rose-200 bg-rose-50 rounded-xl max-w-xl mx-auto my-12 text-center">
-          <div className="text-xs font-semibold text-rose-600 uppercase tracking-wider mb-2">
-            Lỗi tải dữ liệu thanh toán
-          </div>
-          <h2 className="text-xl font-bold text-stone-900 mb-2">
-            Không thể tải thông tin đơn hàng
-          </h2>
-          <p className="text-sm text-rose-800 mb-6">
-            {cartError || "Đã xảy ra lỗi mạng trong quá trình truy xuất giỏ hàng của bạn."}
-          </p>
-          <Link
-            href="/cart"
-            className="inline-flex h-10 px-6 rounded-lg bg-stone-900 text-white text-xs font-semibold items-center justify-center hover:bg-stone-800 transition-colors"
-          >
-            ← Quay lại giỏ hàng
-          </Link>
+      <div className="p-8 border border-[#FECACA] bg-white rounded-[8px] max-w-xl mx-auto my-12 text-center">
+        <div className="w-14 h-14 mx-auto mb-4 rounded-[2px] bg-rose-50 text-rose-600 flex items-center justify-center">
+          <AlertCircle className="w-6 h-6" />
         </div>
+        <h2 className="font-display text-xl font-bold text-[var(--ink)] mb-2">
+          Không thể tải thông tin đơn hàng
+        </h2>
+        <p className="text-sm text-[var(--ink-muted)] mb-6">
+          {cartError || "Đã xảy ra lỗi mạng trong quá trình truy xuất giỏ hàng."}
+        </p>
+        <Link
+          href="/cart"
+          className="inline-flex h-11 px-6 rounded-[2px] bg-[var(--brand)] text-white text-sm font-bold items-center justify-center hover:bg-[var(--brand-hover)]"
+        >
+          ← Quay lại giỏ hàng
+        </Link>
       </div>
     );
   }
@@ -252,67 +239,60 @@ function CheckoutContent() {
   const itemCount = items.length;
   const totalPrice = cart.totalPrice || 0;
 
-  // =========================================================================
-  // 3. EMPTY CART GUARD
-  // =========================================================================
   if (itemCount === 0) {
     return (
-      <div className="py-12">
-        <div className="py-16 px-8 max-w-xl mx-auto my-12 text-center bg-white border border-stone-200 rounded-xl shadow-sm">
-          <div className="text-3xl mb-3">🛒</div>
-          <h2 className="text-2xl font-bold text-stone-900 tracking-tight mb-2">
-            Chưa có sản phẩm nào để thanh toán
-          </h2>
-          <p className="text-sm text-stone-500 max-w-md mx-auto mb-6 leading-relaxed">
-            Giỏ hàng của bạn hiện đang trống. Vui lòng chọn sản phẩm trước khi tiến hành thanh toán đơn hàng.
-          </p>
-          <Link
-            href="/shop"
-            className="inline-flex h-10 px-6 rounded-lg bg-stone-900 text-white text-xs font-semibold items-center justify-center hover:bg-stone-800 transition-colors"
-          >
-            Khám phá danh mục sản phẩm →
-          </Link>
+      <div className="py-12 px-8 max-w-xl mx-auto my-8 text-center tg-card">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-[2px] bg-[var(--surface-ice)] text-[var(--brand)] flex items-center justify-center">
+          <ShoppingCart className="w-7 h-7" />
         </div>
+        <h2 className="font-display text-2xl font-extrabold text-[var(--ink)] tracking-tight mb-2">
+          Chưa có sản phẩm nào để thanh toán
+        </h2>
+        <p className="text-sm text-[var(--ink-muted)] max-w-md mx-auto mb-6 leading-relaxed">
+          Giỏ hàng của bạn hiện đang trống. Vui lòng chọn sản phẩm trước khi tiến hành thanh toán.
+        </p>
+        <Link
+          href="/shop"
+          className="tg-press inline-flex h-11 px-6 rounded-[2px] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white text-sm font-bold items-center justify-center gap-2"
+        >
+          <span>Khám phá cửa hàng</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
     );
   }
 
-  // =========================================================================
-  // 4. CHECKOUT WORKFLOW (65% Inputs & Review / 35% Summary Grid)
-  // =========================================================================
   return (
-    <div className="py-8">
-      {/* Page Heading Area */}
-      <div className="pt-2 pb-6 border-b border-stone-200 mb-8">
-        <div className="text-xs text-stone-500 uppercase tracking-wider mb-1">
-          Giỏ hàng → Thanh toán
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight text-stone-900">
+    <div>
+      <Breadcrumbs
+        items={[
+          { label: "Giỏ hàng", href: "/cart" },
+          { label: "Thanh toán", isCurrent: true },
+        ]}
+      />
+
+      <div className="pb-5 border-b border-[var(--hairline)] mb-7">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">
           Xác nhận đặt hàng
         </h1>
+        <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
+          Hoàn tất địa chỉ nhận hàng và hình thức thanh toán bảo mật tại TechGear.
+        </p>
       </div>
 
-      {/* Global Validation & Submission Alerts */}
-      {validationError && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-lg flex items-center justify-between text-xs text-rose-700">
-          <span>✕ {validationError}</span>
+      {(validationError || submitError) && (
+        <div className="mb-6 p-4 bg-[#FEF2F2] border border-[#FECACA] rounded-[8px] flex items-center justify-between text-xs font-medium text-[#C10007]">
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {validationError || submitError}
+          </span>
           <button
             type="button"
-            onClick={() => setValidationError(null)}
-            className="font-semibold underline hover:text-rose-900 cursor-pointer ml-3 shrink-0"
-          >
-            Đóng
-          </button>
-        </div>
-      )}
-
-      {submitError && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-lg flex items-center justify-between text-xs text-rose-700">
-          <span>✕ {submitError}</span>
-          <button
-            type="button"
-            onClick={() => setSubmitError(null)}
-            className="font-semibold underline hover:text-rose-900 cursor-pointer ml-3 shrink-0"
+            onClick={() => {
+              setValidationError(null);
+              setSubmitError(null);
+            }}
+            className="font-bold underline cursor-pointer ml-3 shrink-0"
           >
             Đóng
           </button>
@@ -320,31 +300,36 @@ function CheckoutContent() {
       )}
 
       <form onSubmit={handlePlaceOrder}>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16">
-          {/* ============================================================ */}
-          {/* LEFT COLUMN: INPUTS & REVIEW (~65%)                          */}
-          {/* ============================================================ */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
+          {/* LEFT: Steps */}
           <div
             className={`lg:col-span-8 space-y-6 ${
               isSubmitting ? "pointer-events-none opacity-80" : ""
             }`}
           >
-            {/* Card 1: Shipping Destination */}
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-stone-900 mb-1">
-                Địa chỉ giao hàng
-              </h2>
-              <p className="text-xs text-stone-500 mb-4">
-                Vui lòng nhập địa chỉ nhận hàng chi tiết và chính xác tại Việt Nam.
-              </p>
+            {/* Step 1: Shipping */}
+            <div className="tg-card p-6 sm:p-7 space-y-5">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-[2px] bg-[var(--surface-ice)] text-[var(--brand)] flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4" />
+                </span>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                    Địa chỉ giao hàng
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Nhập địa chỉ chi tiết tại Việt Nam để giao nhanh 2H.
+                  </p>
+                </div>
+              </div>
 
               <div className="space-y-4">
                 <div>
                   <label
                     htmlFor="shippingAddress"
-                    className="block text-xs font-semibold text-stone-700 uppercase mb-1.5"
+                    className="block text-xs font-bold text-[var(--ink)] mb-1.5"
                   >
-                    ĐỊA CHỈ NHẬN HÀNG *
+                    Địa chỉ nhận hàng *
                   </label>
                   <textarea
                     id="shippingAddress"
@@ -353,20 +338,20 @@ function CheckoutContent() {
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
                     placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                    className="w-full p-3 bg-stone-50 border border-stone-200 rounded-lg text-sm text-stone-900 placeholder:text-stone-400 focus:bg-white focus:border-stone-900 focus:outline-none transition-colors"
+                    className="w-full p-3.5 bg-[#F5F5F5] border border-[#D9D9D9] rounded-[6px] text-sm text-[#1A1A1A] placeholder:text-[#8C8C8C] focus:bg-white focus:border-[#C10007] focus:outline-none transition-colors"
                   />
-                  <div className="flex justify-between items-center mt-1 text-[11px] text-stone-400">
+                  <div className="flex justify-between items-center mt-1 text-[11px] text-[var(--ink-faint)]">
                     <span>Tối thiểu 10 ký tự</span>
-                    <span>{shippingAddress.length}/500</span>
+                    <span className="tabular-nums">{shippingAddress.length}/500</span>
                   </div>
                 </div>
 
                 <div>
                   <label
                     htmlFor="notes"
-                    className="block text-xs font-semibold text-stone-700 uppercase mb-1.5"
+                    className="block text-xs font-bold text-[var(--ink)] mb-1.5"
                   >
-                    GHI CHÚ ĐƠN HÀNG (TÙY CHỌN)
+                    Ghi chú giao hàng (Tùy chọn)
                   </label>
                   <input
                     id="notes"
@@ -374,21 +359,28 @@ function CheckoutContent() {
                     maxLength={500}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Chỉ dẫn giao hàng (ví dụ: giao giờ hành chính, gọi trước khi giao...)"
-                    className="w-full h-11 px-3 bg-stone-50 border border-stone-200 rounded-lg text-sm text-stone-900 placeholder:text-stone-400 focus:bg-white focus:border-stone-900 focus:outline-none transition-colors"
+                    placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao..."
+                    className="w-full h-11 px-3.5 bg-[#F5F5F5] border border-[#D9D9D9] rounded-[6px] text-sm text-[#1A1A1A] placeholder:text-[#8C8C8C] focus:bg-white focus:border-[#C10007] focus:outline-none transition-colors"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Card 2: Payment Method */}
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-stone-900 mb-1">
-                Phương thức thanh toán
-              </h2>
-              <p className="text-xs text-stone-500 mb-4">
-                Chọn hình thức thanh toán thuận tiện nhất cho bạn.
-              </p>
+            {/* Step 2: Payment Method */}
+            <div className="tg-card p-6 sm:p-7 space-y-5">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-[2px] bg-[var(--surface-ice)] text-[var(--brand)] flex items-center justify-center shrink-0">
+                  <CreditCard className="w-4 h-4" />
+                </span>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                    Phương thức thanh toán
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Chọn cổng thanh toán trực tuyến an toàn.
+                  </p>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {PAYMENT_METHODS.map((method) => {
@@ -399,29 +391,27 @@ function CheckoutContent() {
                       type="button"
                       disabled={!method.available}
                       onClick={() => {
-                        if (method.available) {
-                          setPaymentMethod(method.id);
-                        }
+                        if (method.available) setPaymentMethod(method.id);
                       }}
-                      className={`p-4 rounded-xl text-left transition-all flex flex-col justify-between ${
+                      className={`p-4 rounded-[8px] text-left transition-all flex flex-col justify-between ${
                         !method.available
-                          ? "opacity-60 cursor-not-allowed border border-stone-200 bg-stone-50/70"
+                          ? "opacity-55 cursor-not-allowed border border-[#E5E5E5] bg-[#F5F5F5]"
                           : isSelected
-                          ? "border-2 border-stone-900 bg-stone-50 shadow-sm cursor-pointer"
-                          : "border border-stone-200 bg-white hover:bg-stone-50/50 cursor-pointer"
+                          ? "border-2 border-[#C10007] bg-[#FEF2F2] cursor-pointer"
+                          : "border border-[#E5E5E5] bg-white hover:border-[#C10007]/50 cursor-pointer"
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center justify-between mb-2 gap-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-sm font-bold text-stone-900">
+                          <span className="text-sm font-bold text-[var(--ink)]">
                             {method.label}
                           </span>
                           {method.badge && (
                             <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-[2px] ${
                                 method.available
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-stone-200 text-stone-600"
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-slate-200 text-slate-600"
                               }`}
                             >
                               {method.badge}
@@ -431,8 +421,8 @@ function CheckoutContent() {
                         <span
                           className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                             isSelected
-                              ? "border-stone-900 bg-stone-900"
-                              : "border-stone-300 bg-white"
+                              ? "border-[var(--brand)] bg-[var(--brand)]"
+                              : "border-slate-300 bg-white"
                           }`}
                         >
                           {isSelected && (
@@ -440,7 +430,7 @@ function CheckoutContent() {
                           )}
                         </span>
                       </div>
-                      <span className="text-xs text-stone-500 leading-relaxed">
+                      <span className="text-xs text-[var(--ink-muted)] leading-relaxed">
                         {method.desc}
                       </span>
                     </button>
@@ -449,21 +439,26 @@ function CheckoutContent() {
               </div>
             </div>
 
-            {/* Card 3: Review Items */}
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
-              <div className="flex items-baseline justify-between mb-4 pb-3 border-b border-stone-100">
-                <h2 className="text-lg font-bold text-stone-900">
-                  Kiểm tra sản phẩm ({itemCount})
-                </h2>
+            {/* Step 3: Order Review */}
+            <div className="tg-card p-6 sm:p-7">
+              <div className="flex items-center justify-between mb-4 pb-3.5 border-b border-[var(--hairline)]">
+                <div className="flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-[2px] bg-[var(--surface-ice)] text-[var(--brand)] flex items-center justify-center shrink-0">
+                    <PackageCheck className="w-4 h-4" />
+                  </span>
+                  <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                    Kiểm tra sản phẩm ({itemCount})
+                  </h2>
+                </div>
                 <Link
                   href="/cart"
-                  className="text-xs font-semibold text-amber-600 hover:text-amber-700 hover:underline"
+                  className="text-xs font-semibold text-[var(--brand)] hover:underline"
                 >
-                  Chỉnh sửa trong giỏ
+                  Chỉnh sửa giỏ hàng
                 </Link>
               </div>
 
-              <div className="divide-y divide-stone-100">
+              <div className="divide-y divide-[var(--hairline)]">
                 {items.map((item) => {
                   const itemId = item.id ?? item.productId;
                   return (
@@ -472,30 +467,29 @@ function CheckoutContent() {
                       className="py-3.5 flex items-center justify-between gap-4 first:pt-0 last:pb-0"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-14 h-14 bg-stone-50 border border-stone-100 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                        <div className="w-14 h-14 bg-[#FAFAFA] border border-[#E5E5E5] rounded-[6px] p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
                               alt={item.productName}
-                              className="w-full h-full object-cover rounded"
+                              className="w-full h-full object-contain"
                             />
                           ) : (
-                            <div className="w-5 h-5 text-stone-300">◻</div>
+                            <span className="font-mono text-[10px] text-[var(--ink-faint)]">
+                              TG
+                            </span>
                           )}
                         </div>
-
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-stone-900 truncate">
+                          <div className="text-sm font-bold text-[var(--ink)] truncate">
                             {item.productName}
                           </div>
-                          <div className="text-xs text-stone-400">
-                            Mã SP: {item.productSku || `TG-${item.productId}`} • Số lượng:{" "}
-                            {item.quantity}
+                          <div className="text-xs text-[var(--ink-muted)]">
+                            SKU: {item.productSku || `TG-${item.productId}`} · SL: {item.quantity}
                           </div>
                         </div>
                       </div>
-
-                      <div className="text-sm font-bold text-stone-900 tabular-nums shrink-0">
+                      <div className="text-sm font-extrabold text-[var(--ink)] tabular-nums shrink-0">
                         {formatVndPrice(item.subtotal || item.unitPrice * item.quantity)}
                       </div>
                     </div>
@@ -505,63 +499,61 @@ function CheckoutContent() {
             </div>
           </div>
 
-          {/* ============================================================ */}
-          {/* RIGHT COLUMN: STICKY ORDER SUMMARY (~35%)                    */}
-          {/* ============================================================ */}
-          <div className="lg:col-span-4 sticky top-24">
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-stone-900 border-b border-stone-100 pb-3 mb-4">
-                Tóm tắt đơn hàng
+          {/* RIGHT: Sticky Summary */}
+          <div className="lg:col-span-4 lg:sticky lg:top-[136px]">
+            <div className="tg-card p-6 space-y-5">
+              <h2 className="font-display text-lg font-extrabold text-[var(--ink)] border-b border-[var(--hairline)] pb-3.5">
+                Tóm tắt thanh toán
               </h2>
 
-              <div className="space-y-3 font-sans">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-stone-600">Tạm tính</span>
-                  <span className="font-semibold text-stone-900 tabular-nums">
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--ink-muted)]">Tạm tính</span>
+                  <span className="font-bold text-[var(--ink)] tabular-nums">
                     {formatVndPrice(totalPrice)}
                   </span>
                 </div>
-
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-stone-600">Vận chuyển</span>
-                  <span className="text-xs font-semibold text-emerald-600 uppercase bg-emerald-50 px-2 py-0.5 rounded">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--ink-muted)]">Vận chuyển</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-[2px] bg-emerald-50 text-emerald-700 text-xs font-bold">
                     Miễn phí
                   </span>
                 </div>
-
-                <div className="pt-3 border-t border-stone-100 flex justify-between items-baseline">
-                  <span className="text-base font-bold text-stone-900">
+                <div className="pt-3.5 border-t border-[var(--hairline)] flex justify-between items-baseline">
+                  <span className="text-sm font-bold text-[var(--ink)]">
                     Tổng thanh toán
                   </span>
-                  <span className="text-2xl font-extrabold text-amber-600 tabular-nums">
+                  <span className="text-2xl font-extrabold text-[var(--brand)] tabular-nums">
                     {formatVndPrice(totalPrice)}
                   </span>
                 </div>
               </div>
 
-              <p className="text-xs text-stone-400 mt-4 mb-6 leading-relaxed">
-                Đơn hàng sẽ được xử lý và gửi xác nhận qua hệ thống tài khoản ngay khi bạn bấm đặt hàng.
-              </p>
-
-              {/* Primary Conversion CTA: PLACE ORDER */}
               <button
                 type="submit"
                 disabled={isSubmitting || itemCount === 0}
-                className={`w-full h-12 rounded-lg font-semibold text-sm transition-colors flex items-center justify-center ${
+                className={`tg-press w-full h-12 rounded-[6px] font-bold uppercase tracking-wide text-sm flex items-center justify-center gap-2 ${
                   isSubmitting || itemCount === 0
-                    ? "bg-stone-200 text-stone-400 cursor-not-allowed"
-                    : "bg-stone-900 hover:bg-stone-800 text-white cursor-pointer shadow-sm focus:ring-2 focus:ring-stone-900"
+                    ? "bg-[#E5E5E5] text-[#8C8C8C] cursor-not-allowed"
+                    : "bg-[#C10007] hover:bg-[#9F0712] text-white cursor-pointer"
                 }`}
               >
                 {isSubmitting ? "Đang xử lý đơn hàng..." : "Đặt hàng ngay"}
+                {!isSubmitting && <ArrowRight className="w-4 h-4" />}
               </button>
 
               <Link
                 href="/cart"
-                className="block text-center text-xs text-stone-500 hover:text-stone-900 transition-colors mt-3"
+                className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--brand)] transition-colors"
               >
-                ← Quay lại giỏ hàng
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Quay lại giỏ hàng
               </Link>
+
+              <div className="pt-4 border-t border-[var(--hairline)] flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+                <ShieldCheck className="w-4 h-4 text-[var(--brand)] shrink-0" />
+                <span>Giao dịch được mã hóa và bảo vệ bởi TechGear.</span>
+              </div>
             </div>
           </div>
         </div>
@@ -573,7 +565,7 @@ function CheckoutContent() {
 export default function CheckoutPage() {
   return (
     <ProtectedRoute>
-      <CustomerShell className="py-0">
+      <CustomerShell>
         <CheckoutContent />
       </CustomerShell>
     </ProtectedRoute>

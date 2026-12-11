@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { Home, ChevronRight } from "lucide-react";
 
 export interface BreadcrumbItem {
   label: string;
@@ -18,30 +19,17 @@ export function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
   return (
     <nav
       aria-label="Đường dẫn trang"
-      className={`flex items-center text-xs text-[#78716C] font-medium py-3 overflow-x-auto hide-scrollbar ${className}`}
+      className={`flex items-center text-xs text-[#666666] font-medium py-2.5 overflow-x-auto hide-scrollbar ${className}`}
     >
       <ol className="flex items-center gap-1.5 min-w-max list-none p-0 m-0">
-        {/* Home icon link */}
         <li className="flex items-center">
           <Link
             href="/"
-            className="flex items-center gap-1 text-[#78716C] hover:text-[#1C1917] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D97706] rounded"
+            className="inline-flex items-center gap-1.5 text-[#155DFC] hover:text-[#C10007] transition-colors rounded-[4px] px-1 py-0.5"
             title="Trang chủ TECHGEAR"
           >
-            <svg
-              className="w-3.5 h-3.5 text-[#A8A29E] hover:text-[#1C1917] transition-colors"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-              />
-            </svg>
-            <span className="sr-only">Trang chủ</span>
+            <Home className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Trang chủ</span>
           </Link>
         </li>
 
@@ -50,12 +38,13 @@ export function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
 
           return (
             <li key={index} className="flex items-center gap-1.5">
-              <span className="text-[#A8A29E] select-none text-[10px]" aria-hidden="true">
-                /
-              </span>
+              <ChevronRight
+                className="w-3.5 h-3.5 text-[#999999] shrink-0"
+                aria-hidden="true"
+              />
               {isLast || !item.href ? (
                 <span
-                  className="text-[#1C1917] font-semibold truncate max-w-[200px] sm:max-w-[320px]"
+                  className="text-[#1A1A1A] font-semibold truncate max-w-[220px] sm:max-w-[380px]"
                   aria-current={isLast ? "page" : undefined}
                 >
                   {item.label}
@@ -63,7 +52,7 @@ export function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
               ) : (
                 <Link
                   href={item.href}
-                  className="text-[#78716C] hover:text-[#1C1917] transition-colors truncate max-w-[150px] sm:max-w-[240px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D97706] rounded"
+                  className="text-[#155DFC] hover:text-[#C10007] transition-colors truncate max-w-[160px] sm:max-w-[240px] rounded-[4px] px-1 py-0.5"
                 >
                   {item.label}
                 </Link>

@@ -1,4 +1,5 @@
 import React from "react";
+import { PackageOpen, AlertTriangle, RefreshCw } from "lucide-react";
 
 export function LoadingSkeleton({
   className = "",
@@ -8,12 +9,16 @@ export function LoadingSkeleton({
   rows?: number;
 }) {
   return (
-    <div className={`space-y-3 animate-pulse ${className}`} role="status" aria-label="Đang tải dữ liệu">
+    <div
+      className={`space-y-3 animate-pulse ${className}`}
+      role="status"
+      aria-label="Đang tải dữ liệu"
+    >
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-8 bg-[#E7E5E4] rounded-lg w-full"
-          style={{ opacity: 1 - i * 0.15 }}
+          className="h-9 bg-[#F0F0F0] rounded-[6px] w-full"
+          style={{ opacity: Math.max(0.35, 1 - i * 0.14) }}
         />
       ))}
       <span className="sr-only">Đang tải...</span>
@@ -21,24 +26,25 @@ export function LoadingSkeleton({
   );
 }
 
-export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
+export function ProductGridSkeleton({ count = 10 }: { count?: number }) {
   return (
     <div
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6"
+      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
       role="status"
       aria-label="Đang tải danh sách sản phẩm"
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white border border-[#E7E5E4] rounded-xl p-4 flex flex-col animate-pulse"
+          className="bg-white border border-[#E5E5E5] rounded-[8px] p-3 flex flex-col animate-pulse"
         >
-          <div className="aspect-square bg-[#F5F5F4] rounded-lg mb-3" />
-          <div className="h-3 w-20 bg-[#E7E5E4] rounded mb-2" />
-          <div className="h-4 w-4/5 bg-[#E7E5E4] rounded mb-4" />
-          <div className="mt-auto pt-3 border-t border-[#F5F5F4] flex justify-between items-center">
-            <div className="h-4 w-24 bg-[#E7E5E4] rounded" />
-            <div className="h-3 w-16 bg-[#E7E5E4] rounded" />
+          <div className="aspect-[4/3] bg-[#F5F5F5] rounded-[6px] mb-3" />
+          <div className="h-3.5 w-4/5 bg-[#EEEEEE] rounded mb-1.5" />
+          <div className="h-3 w-3/5 bg-[#EEEEEE] rounded mb-2.5" />
+          <div className="h-12 bg-[#F5F5F5] rounded-[6px] mb-3" />
+          <div className="mt-auto pt-2 flex justify-between items-center">
+            <div className="h-5 w-24 bg-[#EEEEEE] rounded" />
+            <div className="h-7 w-7 bg-[#EEEEEE] rounded-[4px]" />
           </div>
         </div>
       ))}
@@ -63,26 +69,14 @@ export function EmptyState({
   onSecondaryAction?: () => void;
 }) {
   return (
-    <div className="w-full py-14 px-6 text-center bg-white border border-[#E7E5E4] rounded-2xl shadow-sm">
-      <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#FAFAF9] border border-[#E7E5E4] flex items-center justify-center text-[#A8A29E]">
-        <svg
-          className="w-8 h-8 text-[#78716C]"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-          />
-        </svg>
+    <div className="w-full py-12 px-6 text-center bg-white border border-[#E5E5E5] rounded-[8px]">
+      <div className="w-12 h-12 mx-auto mb-4 rounded-[8px] bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center text-[#C10007]">
+        <PackageOpen className="w-6 h-6 stroke-[1.7]" />
       </div>
-      <h3 className="text-base sm:text-lg font-bold text-[#1C1917] mb-2 tracking-tight">
+      <h3 className="text-base sm:text-lg font-bold text-[#1A1A1A] mb-1.5">
         {title}
       </h3>
-      <p className="text-xs sm:text-sm text-[#78716C] max-w-md mx-auto mb-6 leading-relaxed">
+      <p className="text-xs sm:text-sm text-[#666666] max-w-md mx-auto mb-5 leading-relaxed">
         {message}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -90,7 +84,7 @@ export function EmptyState({
           <button
             type="button"
             onClick={onAction}
-            className="inline-flex items-center justify-center text-xs font-semibold px-5 py-2.5 rounded-lg bg-[#1C1917] text-white hover:bg-[#292524] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+            className="inline-flex items-center justify-center text-sm font-semibold px-6 py-2.5 rounded-[6px] bg-[#C10007] text-white hover:bg-[#9F0712] active:scale-[0.98] transition-colors cursor-pointer"
           >
             {actionLabel}
           </button>
@@ -99,7 +93,7 @@ export function EmptyState({
           <button
             type="button"
             onClick={onSecondaryAction}
-            className="inline-flex items-center justify-center text-xs font-semibold px-4 py-2.5 rounded-lg bg-white border border-[#E7E5E4] text-[#1C1917] hover:bg-[#FAFAF9] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+            className="inline-flex items-center justify-center text-sm font-semibold px-5 py-2.5 rounded-[6px] bg-white border border-[#D9D9D9] text-[#1A1A1A] hover:border-[#C10007] hover:text-[#C10007] active:scale-[0.98] transition-colors cursor-pointer"
           >
             {secondaryActionLabel}
           </button>
@@ -111,7 +105,7 @@ export function EmptyState({
 
 export function ErrorState({
   title = "Không thể tải dữ liệu",
-  message = "Đã xảy ra sự cố trong quá trình kết nối với máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.",
+  message = "Đã xảy ra sự cố kết nối máy chủ. Vui lòng thử lại sau.",
   onRetry,
 }: {
   title?: string;
@@ -119,32 +113,23 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="w-full py-12 px-6 text-center bg-white border border-rose-200 rounded-2xl shadow-sm">
-      <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 mb-4 border border-rose-100">
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
+    <div className="w-full py-10 px-6 text-center bg-white border border-[#FECACA] rounded-[8px]">
+      <div className="inline-flex items-center justify-center w-12 h-12 rounded-[8px] bg-[#FEF2F2] text-[#C10007] mb-3.5 border border-[#FECACA]">
+        <AlertTriangle className="w-5 h-5" />
       </div>
-      <h3 className="text-base sm:text-lg font-bold text-rose-700 mb-2 tracking-tight">
+      <h3 className="text-base sm:text-lg font-bold text-[#1A1A1A] mb-1.5">
         {title}
       </h3>
-      <p className="text-xs sm:text-sm text-[#78716C] max-w-md mx-auto mb-6 leading-relaxed">
+      <p className="text-xs sm:text-sm text-[#666666] max-w-md mx-auto mb-5 leading-relaxed">
         {message}
       </p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-2 text-xs font-semibold px-5 py-2.5 rounded-lg bg-[#1C1917] text-white hover:bg-[#292524] active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+          className="inline-flex items-center gap-2 text-sm font-semibold px-6 py-2.5 rounded-[6px] bg-[#C10007] text-white hover:bg-[#9F0712] active:scale-[0.98] transition-colors cursor-pointer"
         >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
+          <RefreshCw className="w-4 h-4" />
           <span>Thử lại</span>
         </button>
       )}

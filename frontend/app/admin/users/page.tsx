@@ -99,17 +99,19 @@ export default function AdminUsersPage() {
   };
 
   const filteredUsers = useMemo(() => {
-    return users.filter((u) => {
-      const fullName = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
-      const matchSearch =
-        fullName.includes(searchTerm.toLowerCase()) ||
-        u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (u.phone && u.phone.includes(searchTerm));
+    return [...users]
+      .filter((u) => {
+        const fullName = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
+        const matchSearch =
+          fullName.includes(searchTerm.toLowerCase()) ||
+          u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (u.phone && u.phone.includes(searchTerm));
 
-      const matchRole = roleFilter === "ALL" || u.role === roleFilter;
+        const matchRole = roleFilter === "ALL" || u.role === roleFilter;
 
-      return matchSearch && matchRole;
-    });
+        return matchSearch && matchRole;
+      })
+      .sort((a, b) => Number(b.id) - Number(a.id));
   }, [users, searchTerm, roleFilter]);
 
   const totalAdmins = users.filter((u) => u.role === "ADMIN").length;
@@ -161,7 +163,7 @@ export default function AdminUsersPage() {
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Quản Trị Viên (ADMIN)
           </span>
-          <div className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
+          <div className="text-xl font-bold text-[var(--brand)] mt-1 tabular-nums">
             {loading ? <Skeleton className="h-7 w-16" /> : totalAdmins}
           </div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Toàn quyền vận hành hệ thống</p>
@@ -255,7 +257,7 @@ export default function AdminUsersPage() {
                             <AvatarFallback
                               className={`text-xs font-bold ${
                                 isAdmin
-                                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                  ? "bg-[var(--brand-soft)] text-[var(--brand-ink)]"
                                   : "bg-muted text-muted-foreground"
                               }`}
                             >

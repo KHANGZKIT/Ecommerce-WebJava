@@ -10,12 +10,16 @@ export class ApiError extends Error {
   }
 }
 
+const SERVER_API_BASE_URL = (
+  process.env.BACKEND_API_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  "http://localhost:8080"
+).replace(/\/+$/, "");
+
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL !== undefined
-    ? process.env.NEXT_PUBLIC_API_BASE_URL
-    : typeof window !== "undefined"
-    ? ""
-    : "http://localhost:8080";
+  typeof window !== "undefined"
+    ? (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/+$/, "")
+    : SERVER_API_BASE_URL;
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") {

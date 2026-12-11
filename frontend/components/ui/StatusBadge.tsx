@@ -2,7 +2,13 @@ import React from "react";
 import { OrderStatus } from "@/types/order";
 import { PaymentStatus } from "@/types/payment";
 
-export type AnyStatus = OrderStatus | PaymentStatus | "IN_STOCK" | "OUT_OF_STOCK" | "ACTIVE" | "INACTIVE";
+export type AnyStatus =
+  | OrderStatus
+  | PaymentStatus
+  | "IN_STOCK"
+  | "OUT_OF_STOCK"
+  | "ACTIVE"
+  | "INACTIVE";
 
 const STATUS_VI_LABELS: Record<string, string> = {
   CONFIRMED: "Đã xác nhận",
@@ -34,20 +40,20 @@ export function StatusBadge({ status }: { status: AnyStatus }) {
       case "PENDING":
       case "PROCESSING":
       case "SHIPPED":
-        return "text-sky-700 bg-sky-50 border-sky-200";
+        return "text-[#155DFC] bg-[#EFF6FF] border-[#BFDBFE]";
 
       case "PAYMENT_FAILED":
       case "CANCELLED":
       case "FAILED":
       case "OUT_OF_STOCK":
       case "INACTIVE":
-        return "text-rose-700 bg-rose-50 border-rose-200";
+        return "text-[#E7000B] bg-[#FFE2E2] border-[#FECACA]";
 
       case "REFUNDED":
-        return "text-purple-700 bg-purple-50 border-purple-200";
+        return "text-amber-700 bg-amber-50 border-amber-200";
 
       default:
-        return "text-stone-700 bg-stone-100 border-stone-200";
+        return "text-[#525252] bg-[#F5F5F5] border-[#E5E5E5]";
     }
   };
 
@@ -55,9 +61,9 @@ export function StatusBadge({ status }: { status: AnyStatus }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${getBadgeStyle()}`}
+      className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-[4px] border whitespace-nowrap ${getBadgeStyle()}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-85" />
       <span>{label}</span>
     </span>
   );

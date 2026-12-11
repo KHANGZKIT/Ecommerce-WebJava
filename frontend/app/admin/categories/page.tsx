@@ -18,6 +18,9 @@ import {
   Tablet,
   Watch,
   Monitor,
+  Keyboard,
+  Mouse,
+  Cable,
   Cpu,
 } from "lucide-react";
 import { getCategoriesApi, getProductsApi } from "@/lib/api/catalog";
@@ -156,13 +159,16 @@ export default function AdminCategoriesPage() {
   // Helper to pick category icon
   const getCategoryIcon = (name: string) => {
     const lower = name.toLowerCase();
-    if (lower.includes("laptop")) return <Laptop className="size-5 text-amber-500" />;
-    if (lower.includes("thoại") || lower.includes("phone")) return <Smartphone className="size-5 text-blue-500" />;
-    if (lower.includes("tai nghe") || lower.includes("âm thanh")) return <Headphones className="size-5 text-purple-500" />;
-    if (lower.includes("bảng") || lower.includes("tablet") || lower.includes("ipad")) return <Tablet className="size-5 text-emerald-500" />;
-    if (lower.includes("đồng hồ") || lower.includes("watch")) return <Watch className="size-5 text-pink-500" />;
-    if (lower.includes("màn hình") || lower.includes("monitor")) return <Monitor className="size-5 text-indigo-500" />;
-    return <Cpu className="size-5 text-stone-500" />;
+    if (lower.includes("laptop")) return <Laptop className="size-5 text-rose-600" />;
+    if (lower.includes("thoại") || lower.includes("phone")) return <Smartphone className="size-5 text-blue-600" />;
+    if (lower.includes("tai nghe") || lower.includes("âm thanh")) return <Headphones className="size-5 text-violet-600" />;
+    if (lower.includes("bảng") || lower.includes("tablet") || lower.includes("ipad")) return <Tablet className="size-5 text-emerald-600" />;
+    if (lower.includes("đồng hồ") || lower.includes("watch")) return <Watch className="size-5 text-pink-600" />;
+    if (lower.includes("màn hình") || lower.includes("monitor")) return <Monitor className="size-5 text-indigo-600" />;
+    if (lower.includes("bàn phím") || lower.includes("keyboard")) return <Keyboard className="size-5 text-slate-700" />;
+    if (lower.includes("chuột") || lower.includes("mouse")) return <Mouse className="size-5 text-teal-600" />;
+    if (lower.includes("phụ kiện") || lower.includes("cáp") || lower.includes("sạc")) return <Cable className="size-5 text-amber-600" />;
+    return <Cpu className="size-5 text-slate-600" />;
   };
 
   const filteredCategories = useMemo(() => {
@@ -211,7 +217,7 @@ export default function AdminCategoriesPage() {
                     </Badge>
                   </div>
                   <div className="mt-2.5">
-                    <h3 className="font-semibold text-xs text-foreground truncate group-hover:text-amber-600 transition-colors">
+                    <h3 className="font-semibold text-xs text-foreground truncate group-hover:text-[var(--brand)] transition-colors">
                       {cat.name}
                     </h3>
                     <p className="text-[11px] text-muted-foreground mt-0.5">

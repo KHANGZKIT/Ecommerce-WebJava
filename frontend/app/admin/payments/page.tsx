@@ -1,22 +1,24 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
-  CreditCard,
   Search,
-  CheckCircle2,
-  XCircle,
   RotateCcw,
   RefreshCw,
-  DollarSign,
-  AlertCircle,
-  Calendar,
-  Lock,
+  CreditCard,
+  AlertTriangle,
 } from "lucide-react";
 import { formatVND, formatDateVI } from "@/lib/utils";
+import {
+  getAdminPaymentsApi,
+  getAdminPaymentStatsApi,
+  refundAdminPaymentApi,
+  PaymentStatisticsDto,
+} from "@/lib/api/admin";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -40,68 +42,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PaymentResponse, PaymentMethod, PaymentStatus } from "@/types/payment";
+import { PaymentResponse, PaymentStatus } from "@/types/payment";
 
-const INITIAL_PAYMENTS: PaymentResponse[] = [
-  {
-    id: 501,
-    transactionId: "TXN-9021-VNPAY",
-    orderId: 1042,
-    userId: 34,
-    amount: 84990000,
-    paymentMethod: "CREDIT_CARD",
-    status: "SUCCESS",
-    message: "Giao dịch thẻ Visa Techcombank thành công qua VNPay Gateway",
-    createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-  },
-  {
-    id: 500,
-    transactionId: "TXN-8842-MOMO",
-    orderId: 1041,
-    userId: 33,
-    amount: 18450000,
-    paymentMethod: "WALLET",
-    status: "SUCCESS",
-    message: "Thanh toán ví MoMo quét mã QR hoàn tất",
-    createdAt: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-  },
-  {
-    id: 499,
-    transactionId: "TXN-7612-CARD",
-    orderId: 1040,
-    userId: 35,
-    amount: 8990000,
-    paymentMethod: "DEBIT_CARD",
-    status: "SUCCESS",
-    message: "Thẻ ghi nợ nội địa Napas xác thực OTP",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
-  },
-  {
-    id: 498,
-    transactionId: "TXN-6512-FAIL",
-    orderId: 1037,
-    userId: 32,
-    amount: 32500000,
-    paymentMethod: "CREDIT_CARD",
-    status: "FAILED",
-    message: "Thẻ vượt quá hạn mức thanh toán trong ngày",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
-  },
-  {
-    id: 497,
-    transactionId: "TXN-5411-REF",
-    orderId: 1036,
-    userId: 31,
-    amount: 4500000,
-    paymentMethod: "WALLET",
-    status: "REFUNDED",
-    message: "Hoàn tiền cho khách theo yêu cầu đổi sản phẩm",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
-  },
-];
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  MOMO: "Ví MoMo",
+  CREDIT_CARD: "Thẻ tín dụng",
+  DEBIT_CARD: "Thẻ ghi nợ",
+  UPI: "VNPAY QR",
+  NET_BANKING: "Internet Banking",
+  WALLET: "Ví điện tử",
+};
 
 export default function AdminPaymentsPage() {
-  const [payments, setPayments] = useState<PaymentResponse[]>(INITIAL_PAYMENTS);
+  const [payments, setPayments] = useState<PaymentResponse[]>([]);
+  const [stats, setStats] = useState<PaymentStatisticsDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
@@ -113,47 +69,96 @@ export default function AdminPaymentsPage() {
   const [refundReason, setRefundReason] = useState("");
   const [isRefunding, setIsRefunding] = useState(false);
 
+  const loadPayments = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [listRes, statsRes] = await Promise.all([
+        getAdminPaymentsApi(),
+        getAdminPaymentStatsApi().catch(() => null),
+      ]);
+      setPayments(Array.isArray(listRes) ? listRes : []);
+      setStats(statsRes);
+    } catch (err: any) {
+      const msg = err?.message || "Không thể kết nối đến payment-service.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPayments();
+  }, [loadPayments]);
+
   const handleProcessRefund = async () => {
     if (!paymentToRefund) return;
     setIsRefunding(true);
     try {
-      // Simulate refund API call
-      await new Promise((r) => setTimeout(r, 600));
-      setPayments((prev) =>
-        prev.map((p) =>
-          p.id === paymentToRefund.id
-            ? { ...p, status: "REFUNDED", message: `Hoàn tiền: ${refundReason || "Theo yêu cầu khách hàng"}` }
-            : p
-        )
+      await refundAdminPaymentApi({
+        paymentId: paymentToRefund.id,
+        reason: refundReason.trim() || "Hoàn tiền theo yêu cầu khách hàng",
+      });
+      toast.success(
+        `Đã hoàn tiền ${formatVND(paymentToRefund.amount)} cho đơn #${paymentToRefund.orderId}!`
       );
-      toast.success(`Đã hoàn tiền ${formatVND(paymentToRefund.amount)} cho giao dịch ${paymentToRefund.transactionId}!`);
       setRefundDialogOpen(false);
       setPaymentToRefund(null);
       setRefundReason("");
+      await loadPayments();
     } catch (err: any) {
-      toast.error("Hoàn tiền thất bại: " + (err.message || "Lỗi máy chủ"));
+      toast.error("Hoàn tiền thất bại: " + (err?.message || "Lỗi máy chủ"));
     } finally {
       setIsRefunding(false);
     }
   };
 
-  const filteredPayments = payments.filter((p) => {
-    const matchSearch =
-      p.transactionId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.orderId.toString().includes(searchTerm) ||
-      (p.message && p.message.toLowerCase().includes(searchTerm.toLowerCase()));
+  // Real-data KPI calculations from payment_db
+  const totalSuccessAmount = useMemo(() => {
+    return payments
+      .filter((p) => p.status === "SUCCESS")
+      .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+  }, [payments]);
 
-    const matchStatus = statusFilter === "ALL" || p.status === statusFilter;
+  const totalRefundedAmount = useMemo(() => {
+    return payments
+      .filter((p) => p.status === "REFUNDED")
+      .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+  }, [payments]);
 
-    return matchSearch && matchStatus;
-  });
+  const refundedCount = useMemo(
+    () => payments.filter((p) => p.status === "REFUNDED").length,
+    [payments]
+  );
+
+  const successCount = useMemo(
+    () => payments.filter((p) => p.status === "SUCCESS").length,
+    [payments]
+  );
+
+  const successRate =
+    payments.length > 0 ? Math.round((successCount / payments.length) * 1000) / 10 : 0;
+
+  const filteredPayments = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return payments.filter((p) => {
+      const matchSearch =
+        !q ||
+        (p.transactionId && p.transactionId.toLowerCase().includes(q)) ||
+        p.orderId.toString().includes(q) ||
+        (p.message && p.message.toLowerCase().includes(q));
+      const matchStatus = statusFilter === "ALL" || p.status === statusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [payments, searchTerm, statusFilter]);
 
   const getStatusBadge = (status: PaymentStatus) => {
     switch (status) {
       case "SUCCESS":
         return <Badge variant="success">Thành công</Badge>;
       case "PENDING":
-        return <Badge variant="warning">Chờ xử lý</Badge>;
+        return <Badge variant="warning">Chờ thanh toán</Badge>;
       case "FAILED":
         return <Badge variant="destructive">Thất bại</Badge>;
       case "REFUNDED":
@@ -178,41 +183,48 @@ export default function AdminPaymentsPage() {
             Giao Dịch & Cổng Thanh Toán
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Nhật ký giao dịch trực tuyến, đối soát thanh toán và xử lý yêu cầu hoàn tiền.
+            Dữ liệu giao dịch thực tế từ PostgreSQL payment_db — đối soát cổng MoMo và xử lý hoàn tiền.
           </p>
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* Real-Data KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="p-3.5 border border-zinc-200 dark:border-zinc-800 shadow-xs">
-          <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
+        <Card className="p-3.5 border border-border shadow-xs">
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Tổng Tiền Đã Thanh Toán
           </span>
-          <div className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-1 tabular-nums">
-            {formatVND(112430000)}
+          <div className="text-xl font-bold text-foreground mt-1 tabular-nums">
+            {loading ? "..." : formatVND(totalSuccessAmount)}
           </div>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">98.2% giao dịch thành công</p>
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
+            {successCount}/{payments.length} giao dịch thành công ({successRate}%)
+            {stats ? ` · ${stats.verifiedSuccessCount} xác thực MoMo` : ""}
+          </p>
         </Card>
 
         <Card className="p-3.5 shadow-xs">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Tiền Đã Hoàn Trả (Refund)
           </span>
-          <div className="text-xl font-bold text-amber-600 dark:text-amber-500 mt-1 tabular-nums">
-            {formatVND(4500000)}
+          <div className="text-xl font-bold text-rose-600 dark:text-rose-500 mt-1 tabular-nums">
+            {loading ? "..." : formatVND(totalRefundedAmount)}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">1 giao dịch hoàn trả tháng này</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            {refundedCount} giao dịch đã hoàn tiền trong hệ thống
+          </p>
         </Card>
 
         <Card className="p-3.5 shadow-xs">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Cổng Thanh Toán Hỗ Trợ
+            Cổng Thanh Toán Đang Kích Hoạt
           </span>
           <div className="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            Visa / MoMo / VNPay
+            MoMo Sandbox v3
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Bảo mật chuẩn quốc tế 3D-Secure</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            Xác thực chữ ký HMAC-SHA256 & IPN Webhook tự động
+          </p>
         </Card>
       </div>
 
@@ -220,7 +232,6 @@ export default function AdminPaymentsPage() {
       <Card className="p-0 overflow-hidden shadow-xs">
         {/* Table Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5 border-b border-border bg-muted/40">
-          {/* Left: Search & Filters */}
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             <div className="relative w-64 sm:w-80">
               <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
@@ -249,100 +260,136 @@ export default function AdminPaymentsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
-                  <SelectItem value="SUCCESS">Thành công (SUCCESS)</SelectItem>
-                  <SelectItem value="PENDING">Chờ xử lý (PENDING)</SelectItem>
-                  <SelectItem value="FAILED">Thất bại (FAILED)</SelectItem>
-                  <SelectItem value="REFUNDED">Đã hoàn tiền (REFUNDED)</SelectItem>
+                  <SelectItem value="SUCCESS">Thành công</SelectItem>
+                  <SelectItem value="PENDING">Chờ thanh toán</SelectItem>
+                  <SelectItem value="FAILED">Thất bại</SelectItem>
+                  <SelectItem value="REFUNDED">Đã hoàn tiền</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
-          {/* Right: Actions */}
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => toast.info("Đã đồng bộ dữ liệu cổng thanh toán payment-service.")}
-              title="Đối soát dữ liệu"
-              className="h-9 px-3 flex items-center gap-1.5 rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-xs font-medium cursor-pointer"
+              onClick={loadPayments}
+              disabled={loading}
+              title="Đồng bộ dữ liệu từ payment-service"
+              className="h-9 px-3 flex items-center gap-1.5 rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-xs font-medium cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className="size-3.5" />
+              <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Đối soát</span>
             </button>
           </div>
         </div>
 
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[140px]">Mã giao dịch</TableHead>
-                <TableHead>Mã đơn</TableHead>
-                <TableHead>Phương thức</TableHead>
-                <TableHead>Số tiền</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Ghi chú đối soát</TableHead>
-                <TableHead>Thời gian</TableHead>
-                <TableHead className="text-right">Hoàn tiền</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedPayments.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <span className="font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                      {p.transactionId}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-mono text-xs font-semibold text-amber-600 dark:text-amber-500">
-                      #{p.orderId}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      {p.paymentMethod}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100 tabular-nums">
-                      {formatVND(p.amount)}
-                    </span>
-                  </TableCell>
-                  <TableCell>{getStatusBadge(p.status)}</TableCell>
-                  <TableCell>
-                    <span className="text-xs text-zinc-500 truncate max-w-xs block">
-                      {p.message || "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-[11px] text-zinc-500 whitespace-nowrap">
-                      {formatDateVI(p.createdAt)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {p.status === "SUCCESS" ? (
-                      <button
-                        onClick={() => {
-                          setPaymentToRefund(p);
-                          setRefundDialogOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-2 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-850 hover:text-zinc-900 transition-colors cursor-pointer"
-                      >
-                        <RotateCcw className="size-3 text-amber-500" />
-                        <span>Hoàn tiền</span>
-                      </button>
-                    ) : (
-                      <span className="text-xs text-zinc-400">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
+          {loading ? (
+            <div className="p-6 space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-11 w-full" />
               ))}
-            </TableBody>
-          </Table>
+            </div>
+          ) : error ? (
+            <div className="py-12 text-center px-4">
+              <AlertTriangle className="mx-auto size-10 text-rose-500 mb-3" />
+              <h3 className="text-sm font-bold text-foreground">Không thể tải nhật ký giao dịch</h3>
+              <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">{error}</p>
+              <button
+                onClick={loadPayments}
+                className="mt-4 px-3.5 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : filteredPayments.length === 0 ? (
+            <div className="py-14 text-center px-4">
+              <CreditCard className="mx-auto size-10 text-muted-foreground/40 mb-3" />
+              <h3 className="text-sm font-bold text-foreground">Không có giao dịch nào phù hợp</h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Thử xóa bộ lọc hoặc thực hiện đồng bộ lại dữ liệu.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[125px]">Mã giao dịch</TableHead>
+                    <TableHead className="w-[72px]">Đơn</TableHead>
+                    <TableHead className="w-[105px]">Cổng</TableHead>
+                    <TableHead className="w-[115px] text-right">Số tiền</TableHead>
+                    <TableHead className="w-[115px]">Trạng thái</TableHead>
+                    <TableHead>Ghi chú đối soát</TableHead>
+                    <TableHead className="w-[120px]">Thời gian</TableHead>
+                    <TableHead className="w-[105px] text-right">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedPayments.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell>
+                        <span
+                          className="font-mono text-[11px] font-semibold text-foreground block max-w-[115px] truncate"
+                          title={p.transactionId}
+                        >
+                          {p.transactionId.slice(0, 13)}…
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
+                          #{p.orderId}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-[10px] font-medium whitespace-nowrap">
+                          {PAYMENT_METHOD_LABELS[p.paymentMethod] || p.paymentMethod}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span className="font-bold text-xs text-foreground tabular-nums whitespace-nowrap">
+                          {formatVND(p.amount)}
+                        </span>
+                      </TableCell>
+                      <TableCell>{getStatusBadge(p.status)}</TableCell>
+                      <TableCell>
+                        <span
+                          className="text-xs text-muted-foreground truncate max-w-[210px] xl:max-w-[280px] block"
+                          title={p.message || ""}
+                        >
+                          {p.message || "—"}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          {formatDateVI(p.createdAt)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {p.status === "SUCCESS" ? (
+                          <button
+                            onClick={() => {
+                              setPaymentToRefund(p);
+                              setRefundDialogOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <RotateCcw className="size-3 text-rose-500" />
+                            <span>Hoàn tiền</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
 
         {/* Pagination Footer */}
-        {filteredPayments.length > 0 && (
+        {!loading && !error && filteredPayments.length > 0 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/20 text-xs text-muted-foreground">
             <div>
               Hiển thị <span className="font-semibold text-foreground">{(currentPage - 1) * pageSize + 1}</span> -{" "}
@@ -380,7 +427,8 @@ export default function AdminPaymentsPage() {
           <DialogHeader>
             <DialogTitle>Xác Nhận Hoàn Tiền Giao Dịch</DialogTitle>
             <DialogDescription>
-              Hoàn tiền số tiền <strong>{formatVND(paymentToRefund?.amount)}</strong> về tài khoản khách hàng qua cổng {paymentToRefund?.paymentMethod}.
+              Hoàn số tiền <strong>{formatVND(paymentToRefund?.amount)}</strong> cho đơn hàng #{paymentToRefund?.orderId} qua cổng{" "}
+              {paymentToRefund?.paymentMethod ? PAYMENT_METHOD_LABELS[paymentToRefund.paymentMethod] || paymentToRefund.paymentMethod : ""}.
             </DialogDescription>
           </DialogHeader>
 
@@ -400,14 +448,14 @@ export default function AdminPaymentsPage() {
           <DialogFooter>
             <button
               onClick={() => setRefundDialogOpen(false)}
-              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted"
+              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer"
             >
               Hủy
             </button>
             <button
               onClick={handleProcessRefund}
               disabled={isRefunding}
-              className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
             >
               {isRefunding ? "Đang xử lý..." : "Xác nhận hoàn tiền"}
             </button>

@@ -125,6 +125,12 @@ export default function AdminOrdersPage() {
         return <Badge variant="warning">Chờ xử lý</Badge>;
       case "PAYMENT_FAILED":
         return <Badge variant="destructive">Thanh toán thất bại</Badge>;
+      case "PAYMENT_UNKNOWN":
+        return <Badge variant="warning">Chờ xác minh</Badge>;
+      case "PROCESSING":
+        return <Badge variant="info">Đang xử lý</Badge>;
+      case "REFUNDED":
+        return <Badge variant="outline">Đã hoàn tiền</Badge>;
       case "CANCELLED":
         return <Badge variant="destructive">Đã hủy đơn</Badge>;
       default:
@@ -182,6 +188,7 @@ export default function AdminOrdersPage() {
                   <SelectItem value="CONFIRMED">Đã xác nhận (CONFIRMED)</SelectItem>
                   <SelectItem value="SHIPPED">Đang giao (SHIPPED)</SelectItem>
                   <SelectItem value="DELIVERED">Đã giao (DELIVERED)</SelectItem>
+                  <SelectItem value="PAYMENT_UNKNOWN">Chờ xác minh (PAYMENT_UNKNOWN)</SelectItem>
                   <SelectItem value="PAYMENT_FAILED">Thất bại (PAYMENT_FAILED)</SelectItem>
                   <SelectItem value="CANCELLED">Đã hủy (CANCELLED)</SelectItem>
                 </SelectContent>
@@ -231,16 +238,17 @@ export default function AdminOrdersPage() {
               </p>
             </div>
           ) : (
-            <Table>
+            <div className="overflow-x-auto">
+            <Table className="table-fixed w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[90px]">Mã đơn</TableHead>
-                  <TableHead>Khách hàng & Địa chỉ</TableHead>
-                  <TableHead>Thiết bị đặt mua</TableHead>
-                  <TableHead>Tổng tiền</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Thời gian</TableHead>
-                  <TableHead className="text-right">Chi tiết</TableHead>
+                  <TableHead className="w-[68px]">Mã đơn</TableHead>
+                  <TableHead className="w-[22%]">Khách hàng & Địa chỉ</TableHead>
+                  <TableHead className="w-[22%]">Thiết bị đặt mua</TableHead>
+                  <TableHead className="w-[108px] text-right">Tổng tiền</TableHead>
+                  <TableHead className="w-[140px]">Trạng thái</TableHead>
+                  <TableHead className="w-[116px]">Thời gian</TableHead>
+                  <TableHead className="w-[84px] text-right">Chi tiết</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -254,9 +262,9 @@ export default function AdminOrdersPage() {
                     </TableCell>
 
                     {/* Customer & Address */}
-                    <TableCell>
-                      <div className="max-w-xs">
-                        <p className="text-xs font-semibold text-foreground">
+                    <TableCell className="overflow-hidden">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">
                           Khách hàng #{ord.userId}
                         </p>
                         <p className="text-[11px] text-muted-foreground truncate mt-0.5" title={ord.shippingAddress}>
@@ -266,9 +274,9 @@ export default function AdminOrdersPage() {
                     </TableCell>
 
                     {/* Items */}
-                    <TableCell>
-                      <div className="max-w-xs">
-                        <p className="text-xs font-semibold text-foreground truncate">
+                    <TableCell className="overflow-hidden">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate" title={ord.items?.[0]?.productName}>
                           {ord.items && ord.items.length > 0
                             ? ord.items[0]?.productName || "Sản phẩm công nghệ"
                             : "Chi tiết trong đơn"}
@@ -282,8 +290,8 @@ export default function AdminOrdersPage() {
                     </TableCell>
 
                     {/* Total Amount */}
-                    <TableCell>
-                      <span className="font-bold text-xs text-foreground tabular-nums">
+                    <TableCell className="text-right">
+                      <span className="font-bold text-xs text-foreground tabular-nums whitespace-nowrap">
                         {formatVND(ord.totalAmount)}
                       </span>
                     </TableCell>
@@ -305,7 +313,7 @@ export default function AdminOrdersPage() {
                           setSelectedOrder(ord);
                           setDetailOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shadow-2xs"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
                       >
                         <Eye className="size-3.5 text-muted-foreground" />
                         <span>Xem</span>
@@ -315,6 +323,7 @@ export default function AdminOrdersPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
 

@@ -17,6 +17,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByOrderId(Long orderId);
     List<Payment> findByUserId(Long userId);
     List<Payment> findByOrderIdAndStatus(Long orderId, PaymentStatus status);
+    List<Payment> findAllByOrderByCreatedAtDesc();
 
     @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p WHERE p.status = com.ecommerce.paymentservice.model.PaymentStatus.SUCCESS AND p.momoTransId IS NOT NULL")
     java.math.BigDecimal sumVerifiedRevenue();

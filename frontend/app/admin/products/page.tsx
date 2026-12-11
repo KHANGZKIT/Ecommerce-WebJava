@@ -31,6 +31,7 @@ import {
   deleteAdminProductApi,
 } from "@/lib/api/admin";
 import { formatVND, formatDateVI } from "@/lib/utils";
+import { getProductSpecSummary } from "@/lib/formatProduct";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -400,16 +401,17 @@ export default function AdminProductsPage() {
               </p>
             </div>
           ) : (
+            <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[80px]">Ảnh</TableHead>
+                  <TableHead className="w-[64px]">Ảnh</TableHead>
                   <TableHead>Tên & Cấu hình</TableHead>
-                  <TableHead>SKU</TableHead>
-                  <TableHead>Danh mục</TableHead>
-                  <TableHead>Giá niêm yết</TableHead>
-                  <TableHead>Tồn kho</TableHead>
-                  <TableHead className="text-right">Thao tác</TableHead>
+                  <TableHead className="w-[125px]">SKU</TableHead>
+                  <TableHead className="w-[120px]">Danh mục</TableHead>
+                  <TableHead className="w-[115px] text-right">Giá niêm yết</TableHead>
+                  <TableHead className="w-[115px]">Tồn kho</TableHead>
+                  <TableHead className="w-[82px] text-right">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -421,62 +423,62 @@ export default function AdminProductsPage() {
                     <TableRow key={p.id}>
                       {/* Image */}
                       <TableCell>
-                        <div className="size-11 rounded-lg border border-border bg-muted/30 overflow-hidden flex items-center justify-center shrink-0">
+                        <div className="size-10 rounded-lg border border-border bg-white overflow-hidden flex items-center justify-center shrink-0">
                           {p.imageUrl ? (
                             <img
                               src={p.imageUrl}
                               alt={p.name}
-                              className="size-full object-cover"
+                              className="size-full object-contain p-0.5"
                             />
                           ) : (
-                            <Cpu className="size-5 text-muted-foreground" />
+                            <Cpu className="size-4 text-muted-foreground" />
                           )}
                         </div>
                       </TableCell>
 
                       {/* Name & Desc */}
                       <TableCell>
-                        <div className="max-w-md">
-                          <p className="font-bold text-xs text-foreground truncate">
+                        <div className="max-w-[230px] xl:max-w-[310px]">
+                          <p className="font-bold text-xs text-foreground truncate" title={p.name}>
                             {p.name}
                           </p>
                           <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                            {p.description || "Không có mô tả chi tiết"}
+                            {getProductSpecSummary(p)}
                           </p>
                         </div>
                       </TableCell>
 
                       {/* SKU */}
                       <TableCell>
-                        <span className="font-mono text-xs font-semibold text-foreground/80">
+                        <span className="font-mono text-[11px] font-semibold text-foreground/80 block max-w-[115px] truncate" title={p.sku}>
                           {p.sku}
                         </span>
                       </TableCell>
 
                       {/* Category */}
                       <TableCell>
-                        <Badge variant="outline" className="text-[11px] font-medium">
+                        <Badge variant="outline" className="text-[11px] font-medium whitespace-nowrap">
                           {p.category?.name || "Chưa phân loại"}
                         </Badge>
                       </TableCell>
 
                       {/* Price */}
-                      <TableCell>
-                        <span className="font-bold text-xs text-foreground tabular-nums">
+                      <TableCell className="text-right">
+                        <span className="font-bold text-xs text-foreground tabular-nums whitespace-nowrap">
                           {formatVND(p.price)}
                         </span>
                       </TableCell>
 
                       {/* Stock Quantity */}
                       <TableCell>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <button
                             onClick={() => {
                               setStockProduct(p);
                               setNewStockValue(p.stockQuantity);
                               setStockDialogOpen(true);
                             }}
-                            className={`font-mono text-xs font-bold underline decoration-dotted underline-offset-2 hover:opacity-80 tabular-nums ${
+                            className={`font-mono text-xs font-bold underline decoration-dotted underline-offset-2 hover:opacity-80 tabular-nums cursor-pointer ${
                               isOut
                                 ? "text-red-500"
                                 : isLow
@@ -494,7 +496,7 @@ export default function AdminProductsPage() {
                           )}
                           {isOut && (
                             <Badge variant="destructive" className="text-[9px] px-1 py-0">
-                              Hết hàng
+                              Hết
                             </Badge>
                           )}
                         </div>
@@ -504,7 +506,7 @@ export default function AdminProductsPage() {
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button className="size-8 inline-flex items-center justify-center rounded-md border border-border hover:bg-muted transition-colors">
+                            <button className="size-8 inline-flex items-center justify-center rounded-md border border-border hover:bg-muted transition-colors cursor-pointer">
                               <MoreHorizontal className="size-4" />
                             </button>
                           </DropdownMenuTrigger>
@@ -520,7 +522,7 @@ export default function AdminProductsPage() {
                                 setStockDialogOpen(true);
                               }}
                             >
-                              <SlidersHorizontal className="size-3.5 mr-2 text-amber-500" />
+                              <SlidersHorizontal className="size-3.5 mr-2 text-[var(--brand)]" />
                               <span>Chỉnh tồn kho</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
@@ -542,6 +544,7 @@ export default function AdminProductsPage() {
                 })}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
 

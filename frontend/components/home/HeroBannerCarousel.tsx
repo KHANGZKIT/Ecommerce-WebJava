@@ -11,31 +11,25 @@ interface CampaignSlide {
   imageAlt: string;
   link: string;
   bgClass: string;
+  fitClass: string;
 }
 
 const CAMPAIGN_SLIDES: CampaignSlide[] = [
   {
-    id: "iphone-18-pro-campaign",
+    id: "iphone-pro-campaign",
     imageSrc: "/image/Iphone.png",
-    imageAlt: "Chương trình mở bán thế hệ iPhone 18 Pro — Thu cũ đổi mới, tặng AirPods 5, adapter sạc nhanh và bảo hành toàn diện SHIELD+",
-    link: "/shop?search=iPhone",
-    bgClass: "bg-[#EFF0F0]", // Màu nền tiệp hoàn hảo với màu viền thực tế của asset iPhone 18 Pro
+    imageAlt: "Chương trình mở bán iPhone Pro thế hệ mới — Thu cũ đổi mới, tặng phụ kiện chính hãng và bảo hành toàn diện SHIELD+",
+    link: "/search?q=iPhone",
+    bgClass: "bg-[#EFF0F0]",
+    fitClass: "object-contain",
   },
   {
     id: "trade-in-campaign",
     imageSrc: "/image/Trade-in.png",
     imageAlt: "Chương trình Trade-in — Thu cũ đổi mới lên đời trợ giá đến 5 triệu đồng tại TECHGEAR",
     link: "/shop",
-    bgClass: "bg-white", // Màu nền trắng tiệp hoàn hảo với background thực tế của asset Trade-in
-  },
-  {
-    id: "apple-watch-campaign",
-    imageSrc: "https://cdn.cody.mn/img/487254/1920x0xwebp/Apple_watch_series_12.png",
-    mobileImageSrc: "https://cdn.cody.mn/img/487377/1920x0xwebp/Apple_watch_series_12_mobie_size.png",
-    fallbackImageSrc: "/img/433527/500x0xwebp/watchM.jpg",
-    imageAlt: "Bộ sưu tập Apple Watch Series 12 chính hãng 2026 tại TECHGEAR",
-    link: "/category/15",
-    bgClass: "bg-[#0B0F19]", // Nền xanh đen sâu thẳm tiệp với dải màu Apple Watch
+    bgClass: "bg-[#F3F4F6]",
+    fitClass: "object-cover",
   },
 ];
 
@@ -69,7 +63,7 @@ export function HeroBannerCarousel() {
 
   return (
     <div
-      className="relative w-full rounded-2xl overflow-hidden border border-[#E7E5E4] shadow-xs select-none group"
+      className="tg-card relative w-full h-full rounded-xl overflow-hidden select-none group"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
@@ -77,8 +71,8 @@ export function HeroBannerCarousel() {
       role="region"
       aria-label="Khu vực Banner Chiến dịch Khuyến mãi TECHGEAR"
     >
-      {/* Banner Slides Stage (Responsive height, preserving exact aspect ratio without cropping) */}
-      <div className="relative w-full h-[220px] sm:h-[300px] md:h-[380px] lg:h-[450px] xl:h-[480px] overflow-hidden">
+      {/* Banner Slides Stage */}
+      <div className="relative w-full h-[240px] sm:h-[320px] lg:h-[400px] xl:h-[430px] overflow-hidden">
         {CAMPAIGN_SLIDES.map((slide, index) => {
           const isActive = index === currentSlide;
 
@@ -99,10 +93,10 @@ export function HeroBannerCarousel() {
                 <img
                   src={slide.imageSrc}
                   alt={slide.imageAlt}
-                  className={`w-full h-full object-contain mx-auto transition-transform duration-500 ease-out group-hover:scale-[1.008] ${
+                  className={`w-full h-full ${slide.fitClass} mx-auto transition-transform duration-500 ease-out group-hover:scale-[1.008] ${
                     slide.mobileImageSrc ? "hidden sm:block" : "block"
                   }`}
-                  loading={index === 0 ? "eager" : "lazy"}
+                  loading="eager"
                   onError={(e) => {
                     if (slide.fallbackImageSrc) {
                       e.currentTarget.src = slide.fallbackImageSrc;
@@ -136,10 +130,10 @@ export function HeroBannerCarousel() {
           <button
             type="button"
             onClick={prevSlide}
-            className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#1C1917] border border-[#E7E5E4] shadow-sm hover:shadow-md transition-all flex items-center justify-center cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#1C1917]"
+            className="tg-press absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-[var(--ink-primary)] ring-1 ring-slate-900/10 shadow-md flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--accent-brand)]"
             aria-label="Xem banner chiến dịch trước"
           >
-            <svg className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#1C1917]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[var(--ink-primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
@@ -147,10 +141,10 @@ export function HeroBannerCarousel() {
           <button
             type="button"
             onClick={nextSlide}
-            className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#1C1917] border border-[#E7E5E4] shadow-sm hover:shadow-md transition-all flex items-center justify-center cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#1C1917]"
+            className="tg-press absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 hover:bg-white text-[var(--ink-primary)] ring-1 ring-slate-900/10 shadow-md flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--accent-brand)]"
             aria-label="Xem banner chiến dịch tiếp theo"
           >
-            <svg className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#1C1917]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[var(--ink-primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </button>
@@ -167,8 +161,8 @@ export function HeroBannerCarousel() {
               onClick={() => setCurrentSlide(idx)}
               className={`transition-all duration-300 rounded-full cursor-pointer focus:outline-none ${
                 idx === currentSlide
-                  ? "w-5 sm:w-6 h-1.5 sm:h-2 bg-[#1C1917]"
-                  : "w-1.5 sm:w-2 h-1.5 sm:h-2 bg-[#D6D3D1] hover:bg-[#A8A29E]"
+                  ? "w-5 sm:w-6 h-1.5 sm:h-2 bg-[var(--accent-brand)]"
+                  : "w-1.5 sm:w-2 h-1.5 sm:h-2 bg-slate-300 hover:bg-slate-400"
               }`}
               aria-label={`Chuyển đến banner ${idx + 1}`}
             />

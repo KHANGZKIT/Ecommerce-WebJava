@@ -1,7 +1,9 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { Trash2, Minus, Plus, ArrowRight, ArrowLeft, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { ProtectedRoute } from "@/features/auth/AuthGuard";
 import { formatVndPrice } from "@/components/product/ProductCard";
@@ -22,12 +24,10 @@ function CartContent() {
   const [error, setError] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
 
-  // Track the item currently being updated or removed to prevent double-submits
   const [busyItemId, setBusyItemId] = useState<number | null>(null);
   const [isClearing, setIsClearing] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
 
-  // Load Cart from Redis via API Gateway
   const loadCart = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -40,7 +40,7 @@ function CartContent() {
           ? err.message
           : err instanceof Error
           ? err.message
-          : "Unable to retrieve cart contents.";
+          : "Không thể tải thông tin giỏ hàng.";
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -51,12 +51,9 @@ function CartContent() {
     loadCart();
   }, [loadCart]);
 
-  // Handle Quantity Change (PATCH /api/v1/cart/items/{itemId})
   const handleUpdateQuantity = async (item: CartItemDto, newQuantity: number) => {
     const itemId = item.id ?? item.productId;
     if (busyItemId !== null || isClearing) return;
-
-    // Validate boundaries: min 0, max 9999
     if (newQuantity < 0 || newQuantity > 9999) return;
 
     setBusyItemId(itemId);
@@ -67,20 +64,21 @@ function CartContent() {
         quantity: newQuantity,
       });
       setCart(updatedCart);
+      window.dispatchEvent(new Event("techgear:cart-updated"));
     } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
           ? err.message
-          : "Unable to update item quantity.";
+          : "Không thể cập nhật số lượng.";
       setMutationError(msg);
+      toast.error(msg);
     } finally {
       setBusyItemId(null);
     }
   };
 
-  // Handle Item Removal (DELETE /api/v1/cart/items/{itemId})
   const handleRemoveItem = async (item: CartItemDto) => {
     const itemId = item.id ?? item.productId;
     if (busyItemId !== null || isClearing) return;
@@ -91,20 +89,22 @@ function CartContent() {
     try {
       const updatedCart = await removeCartItemApi(itemId);
       setCart(updatedCart);
+      window.dispatchEvent(new Event("techgear:cart-updated"));
+      toast.success("Đã xóa sản phẩm khỏi giỏ hàng");
     } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
           ? err.message
-          : "Unable to remove item from cart.";
+          : "Không thể xóa sản phẩm khỏi giỏ hàng.";
       setMutationError(msg);
+      toast.error(msg);
     } finally {
       setBusyItemId(null);
     }
   };
 
-  // Handle Clear Cart (DELETE /api/v1/cart)
   const handleClearCart = async () => {
     if (isClearing || busyItemId !== null) return;
 
@@ -120,61 +120,53 @@ function CartContent() {
         itemCount: 0,
       });
       setShowClearConfirm(false);
+      window.dispatchEvent(new Event("techgear:cart-updated"));
+      toast.success("Đã xóa toàn bộ giỏ hàng");
     } catch (err: unknown) {
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
           ? err.message
-          : "Unable to clear shopping cart.";
+          : "Không thể xóa giỏ hàng.";
       setMutationError(msg);
+      toast.error(msg);
     } finally {
       setIsClearing(false);
     }
   };
 
-  // =========================================================================
-  // 1. LOADING SKELETON
-  // =========================================================================
   if (isLoading) {
     return (
-      <div className="py-8">
-        <div className="h-8 w-44 bg-[#E7E5E4] rounded mb-8 animate-pulse" />
+      <div className="space-y-6 animate-pulse">
+        <div className="h-8 w-52 bg-[var(--surface-step)] rounded-xl" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-4">
             {[1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-28 bg-white border border-[#E7E5E4] rounded-[6px] p-5 flex gap-4 animate-pulse"
-              >
-                <div className="w-20 h-20 bg-[#F5F5F4] rounded-[4px]" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-48 bg-[#E7E5E4] rounded" />
-                  <div className="h-3 w-28 bg-[#E7E5E4] rounded" />
-                  <div className="h-4 w-32 bg-[#E7E5E4] rounded" />
+              <div key={i} className="h-32 tg-card p-5 flex gap-4">
+                <div className="w-20 h-20 bg-[var(--surface-ice)] rounded-xl" />
+                <div className="flex-1 space-y-2.5">
+                  <div className="h-4 w-56 bg-[var(--surface-step)] rounded-md" />
+                  <div className="h-3 w-28 bg-[var(--surface-step)] rounded-md" />
+                  <div className="h-4 w-36 bg-[var(--surface-step)] rounded-md" />
                 </div>
               </div>
             ))}
           </div>
-          <div className="lg:col-span-4">
-            <div className="h-64 bg-white border border-[#E7E5E4] rounded-[6px] p-6 animate-pulse" />
-          </div>
+          <div className="lg:col-span-4 h-72 tg-card p-6" />
         </div>
       </div>
     );
   }
 
-  // =========================================================================
-  // 2. ERROR STATE
-  // =========================================================================
   if (error || !cart) {
     return (
-      <div className="py-4">
+      <div>
         <Breadcrumbs items={[{ label: "Giỏ hàng", href: "/cart", isCurrent: true }]} />
         <div className="my-10">
           <ErrorState
             title="Không thể tải giỏ hàng"
-            message={error || "Đã xảy ra lỗi khi lấy thông tin giỏ hàng. Vui lòng thử lại."}
+            message={error || "Đã xảy ra lỗi khi lấy thông tin giỏ hàng."}
             onRetry={loadCart}
           />
         </div>
@@ -186,62 +178,54 @@ function CartContent() {
   const itemCount = items.length;
   const totalPrice = cart.totalPrice || 0;
 
-  // =========================================================================
-  // 3. EMPTY CART STATE
-  // =========================================================================
   if (itemCount === 0) {
     return (
-      <div className="py-4">
+      <div>
         <Breadcrumbs items={[{ label: "Giỏ hàng", href: "/cart", isCurrent: true }]} />
         <div className="my-10">
           <EmptyState
             title="Giỏ hàng của bạn đang trống"
-            message="Bạn chưa thêm sản phẩm nào vào giỏ hàng. Hãy khám phá bộ sưu tập thiết bị công nghệ chính hãng tại TECHGEAR."
+            message="Hãy khám phá bộ sưu tập thiết bị công nghệ chính hãng mới nhất tại TechGear."
             actionLabel="Khám phá sản phẩm ngay"
-            onAction={() => window.location.href = "/shop"}
+            onAction={() => (window.location.href = "/shop")}
           />
         </div>
       </div>
     );
   }
 
-  // =========================================================================
-  // 4. POPULATED CART (65% Items / 35% Summary Grid)
-  // =========================================================================
   return (
-    <div className="py-4">
-      {/* Breadcrumbs */}
+    <div>
       <Breadcrumbs items={[{ label: "Giỏ hàng", href: "/cart", isCurrent: true }]} />
 
-      {/* Page Heading & Item Counter */}
-      <div className="pt-2 pb-6 border-b border-[#E7E5E4] mb-8 flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1917]">
+      {/* Header */}
+      <div className="pb-5 border-b border-[var(--hairline)] mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">
             Giỏ hàng của bạn
           </h1>
-          <span className="text-sm font-medium text-[#78716C]">
-            ({itemCount} sản phẩm)
-          </span>
+          <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
+            Bạn đang có <span className="font-bold text-[var(--ink)]">{itemCount}</span> dòng sản phẩm sẵn sàng thanh toán.
+          </p>
         </div>
 
-        {/* Clear Cart Action Button */}
         <div>
           {showClearConfirm ? (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-rose-600 font-medium">Xóa tất cả?</span>
+              <span className="text-rose-600 font-semibold">Xóa tất cả?</span>
               <button
                 type="button"
                 onClick={handleClearCart}
                 disabled={isClearing}
-                className="bg-rose-600 text-white px-2.5 py-1 rounded font-medium hover:bg-rose-700 transition-colors cursor-pointer"
+                className="bg-[#C10007] text-white px-3 py-1.5 rounded-[6px] font-semibold hover:bg-[#9F0712] cursor-pointer"
               >
-                {isClearing ? "Đang xóa..." : "Xác nhận xóa"}
+                {isClearing ? "Đang xóa..." : "Xác nhận"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowClearConfirm(false)}
                 disabled={isClearing}
-                className="bg-stone-100 text-stone-700 px-2.5 py-1 rounded hover:bg-stone-200 transition-colors cursor-pointer"
+                className="bg-[#EEEEEE] text-[#1A1A1A] px-3 py-1.5 rounded-[6px] font-semibold hover:bg-[#E0E0E0] cursor-pointer"
               >
                 Hủy
               </button>
@@ -251,34 +235,31 @@ function CartContent() {
               type="button"
               onClick={() => setShowClearConfirm(true)}
               disabled={busyItemId !== null || isClearing}
-              className="text-xs text-stone-500 hover:text-rose-600 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-rose-600 transition-colors cursor-pointer"
             >
+              <Trash2 className="w-3.5 h-3.5" />
               Xóa toàn bộ giỏ hàng
             </button>
           )}
         </div>
       </div>
 
-      {/* Mutation Error Notification (Inline) */}
       {mutationError && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-lg flex items-center justify-between text-xs text-rose-700">
-          <span>✕ {mutationError}</span>
+        <div className="mb-6 p-4 bg-[#FEF2F2] border border-[#FECACA] rounded-[8px] flex items-center justify-between text-xs font-medium text-[#C10007]">
+          <span>{mutationError}</span>
           <button
             type="button"
             onClick={() => setMutationError(null)}
-            className="font-semibold underline hover:text-rose-900 cursor-pointer ml-3 shrink-0"
+            className="font-bold underline cursor-pointer ml-3 shrink-0"
           >
             Đóng
           </button>
         </div>
       )}
 
-      {/* Main 2-Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16">
-        {/* ============================================================== */}
-        {/* LEFT COLUMN: CART ITEMS LIST (~65%)                            */}
-        {/* ============================================================== */}
-        <div className="lg:col-span-8 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
+        {/* Left: Cart Items */}
+        <div className="lg:col-span-8 tg-card divide-y divide-[var(--hairline)] overflow-hidden">
           {items.map((item) => {
             const itemId = item.id ?? item.productId;
             const isItemBusy = busyItemId === itemId || isClearing;
@@ -286,95 +267,82 @@ function CartContent() {
             return (
               <div
                 key={itemId}
-                className={`bg-white border border-stone-200 rounded-xl p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between transition-all ${
+                className={`p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between transition-opacity ${
                   isItemBusy ? "opacity-50 pointer-events-none" : "opacity-100"
                 }`}
               >
-                {/* Thumbnail Bay */}
-                <div className="w-20 h-20 bg-stone-50 border border-stone-100 rounded-lg p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                {/* Thumbnail */}
+                <div className="w-20 h-20 bg-[#FAFAFA] border border-[#E5E5E5] rounded-[6px] p-2 flex items-center justify-center shrink-0 overflow-hidden">
                   {item.imageUrl ? (
                     <img
                       src={item.imageUrl}
                       alt={item.productName}
-                      className="w-full h-full object-cover rounded"
+                      className="w-full h-full object-contain"
                     />
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-center">
-                      <svg
-                        className="w-8 h-8 text-stone-300 stroke-[1.25]"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <rect x="2" y="3" width="20" height="14" rx="2" />
-                        <line x1="8" y1="21" x2="16" y2="21" />
-                        <line x1="12" y1="17" x2="12" y2="21" />
-                      </svg>
-                    </div>
+                    <span className="font-mono text-[10px] text-[var(--ink-faint)]">
+                      TG
+                    </span>
                   )}
                 </div>
 
-                {/* Product Metadata Block */}
+                {/* Details */}
                 <div className="flex-1 min-w-0">
                   <Link
                     href={`/products/${item.productId}`}
-                    className="text-base font-semibold text-stone-900 hover:text-amber-600 transition-colors truncate block mb-1"
+                    className="text-sm sm:text-base font-bold text-[var(--ink)] hover:text-[var(--brand)] transition-colors line-clamp-2 block mb-1"
                   >
                     {item.productName}
                   </Link>
-
-                  <div className="text-xs text-stone-400 mb-1">
-                    Mã SP: {item.productSku || `TG-${item.productId}`}
+                  <div className="font-mono text-[11px] text-[var(--ink-faint)] mb-1">
+                    SKU: {item.productSku || `TG-${String(item.productId).padStart(5, "0")}`}
                   </div>
-
-                  <div className="text-sm font-medium text-stone-600">
-                    {formatVndPrice(item.unitPrice)} <span className="text-xs text-stone-400 font-normal">/ sản phẩm</span>
+                  <div className="text-xs font-semibold text-[var(--ink-muted)] tabular-nums">
+                    {formatVndPrice(item.unitPrice)} / sản phẩm
                   </div>
                 </div>
 
-                {/* Quantity Stepper Control */}
-                <div className="flex items-center border border-stone-200 rounded-lg bg-white h-9 shrink-0 overflow-hidden">
+                {/* Stepper */}
+                <div className="inline-flex items-center border border-[#D9D9D9] rounded-[6px] bg-white h-9 shrink-0 overflow-hidden">
                   <button
                     type="button"
-                    aria-label={`Giảm số lượng của ${item.productName}`}
+                    aria-label={`Giảm số lượng ${item.productName}`}
                     onClick={() => handleUpdateQuantity(item, item.quantity - 1)}
                     disabled={isItemBusy || item.quantity <= 1}
-                    className="w-9 h-full flex items-center justify-center text-base text-stone-600 hover:text-stone-900 hover:bg-stone-50 disabled:text-stone-300 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors"
+                    className="w-9 h-full flex items-center justify-center text-[var(--ink)] hover:bg-white disabled:opacity-40 cursor-pointer"
                   >
-                    −
+                    <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <div className="w-10 h-full flex items-center justify-center text-sm font-semibold text-stone-900 border-x border-stone-200 select-none tabular-nums">
+                  <div className="w-10 h-full flex items-center justify-center font-mono text-sm font-bold text-[var(--ink)] bg-white border-x border-[var(--hairline)] tabular-nums">
                     {item.quantity}
                   </div>
                   <button
                     type="button"
-                    aria-label={`Tăng số lượng của ${item.productName}`}
+                    aria-label={`Tăng số lượng ${item.productName}`}
                     onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
                     disabled={isItemBusy || item.quantity >= 9999}
-                    className="w-9 h-full flex items-center justify-center text-base text-stone-600 hover:text-stone-900 hover:bg-stone-50 disabled:text-stone-300 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors"
+                    className="w-9 h-full flex items-center justify-center text-[var(--ink)] hover:bg-white disabled:opacity-40 cursor-pointer"
                   >
-                    +
+                    <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                {/* Subtotal Block & Remove Action */}
-                <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-100 gap-1">
+                {/* Subtotal & Remove */}
+                <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--hairline)] gap-1.5">
                   <div className="text-right">
-                    <div className="text-[11px] text-stone-400 uppercase tracking-wider">
-                      Thành tiền
-                    </div>
-                    <div className="text-base font-bold text-stone-900 tabular-nums">
+                    <div className="text-[11px] text-[var(--ink-faint)]">Thành tiền</div>
+                    <div className="text-base font-extrabold text-[var(--ink)] tabular-nums">
                       {formatVndPrice(item.subtotal || item.unitPrice * item.quantity)}
                     </div>
                   </div>
-
                   <button
                     type="button"
                     aria-label={`Xóa ${item.productName} khỏi giỏ`}
                     onClick={() => handleRemoveItem(item)}
                     disabled={isItemBusy}
-                    className="text-xs text-stone-400 hover:text-rose-600 hover:underline transition-colors cursor-pointer self-end mt-1"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-rose-600 transition-colors cursor-pointer"
                   >
+                    <Trash2 className="w-3.5 h-3.5" />
                     Xóa
                   </button>
                 </div>
@@ -383,61 +351,56 @@ function CartContent() {
           })}
         </div>
 
-        {/* ============================================================== */}
-        {/* RIGHT COLUMN: ORDER SUMMARY PANEL (~35%)                       */}
-        {/* ============================================================== */}
-        <div className="lg:col-span-4 sticky top-24">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-stone-900 border-b border-stone-100 pb-4 mb-5">
+        {/* Right: Sticky Summary Card */}
+        <div className="lg:col-span-4 lg:sticky lg:top-[136px]">
+          <div className="tg-card p-6 space-y-5">
+            <h2 className="font-display text-lg font-extrabold text-[var(--ink)] border-b border-[var(--hairline)] pb-3.5">
               Tóm tắt đơn hàng
             </h2>
 
-            {/* Line Items Breakdown */}
-            <div className="space-y-3 font-sans">
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-stone-600">Tạm tính</span>
-                <span className="font-semibold text-stone-900 tabular-nums">
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-[var(--ink-muted)]">Tạm tính</span>
+                <span className="font-bold text-[var(--ink)] tabular-nums">
                   {formatVndPrice(totalPrice)}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-stone-600">Phí vận chuyển</span>
-                <span className="text-xs font-semibold text-emerald-600 uppercase bg-emerald-50 px-2 py-0.5 rounded">
+              <div className="flex justify-between items-center">
+                <span className="text-[var(--ink-muted)]">Phí vận chuyển</span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-[2px] bg-emerald-50 text-emerald-700 text-xs font-bold">
                   Miễn phí
                 </span>
               </div>
 
-              <div className="pt-3 border-t border-stone-100 flex justify-between items-baseline">
-                <span className="text-base font-bold text-stone-900">
-                  Tổng cộng
-                </span>
-                <span className="text-2xl font-extrabold text-amber-600 tabular-nums">
+              <div className="pt-3.5 border-t border-[var(--hairline)] flex justify-between items-baseline">
+                <span className="text-sm font-bold text-[var(--ink)]">Tổng cộng</span>
+                <span className="text-2xl font-extrabold text-[var(--brand)] tabular-nums">
                   {formatVndPrice(totalPrice)}
                 </span>
               </div>
             </div>
 
-            {/* Truthful Context Notice */}
-            <p className="text-xs text-stone-400 mt-4 mb-6 leading-relaxed">
-              Địa chỉ nhận hàng và hình thức thanh toán sẽ được chọn ở bước tiếp theo.
-            </p>
-
-            {/* Primary Conversion CTA: Proceed to Checkout */}
             <Link
               href="/checkout"
-              className="w-full h-12 rounded-lg bg-stone-900 hover:bg-stone-800 text-white font-semibold text-sm flex items-center justify-center transition-colors focus:ring-2 focus:ring-stone-900 shadow-sm"
+              className="tg-press w-full h-12 rounded-[6px] bg-[#C10007] hover:bg-[#9F0712] text-white font-bold uppercase tracking-wide text-sm flex items-center justify-center gap-2"
             >
-              Tiến hành thanh toán
+              <span>Tiến hành thanh toán</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
 
-            {/* Secondary Action: Continue Shopping */}
             <Link
               href="/shop"
-              className="block text-center text-xs text-stone-500 hover:text-stone-900 transition-colors mt-4"
+              className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--brand)] transition-colors"
             >
-              ← Tiếp tục mua sắm
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Tiếp tục mua sắm
             </Link>
+
+            <div className="pt-4 border-t border-[var(--hairline)] flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+              <ShieldCheck className="w-4 h-4 text-[var(--brand)] shrink-0" />
+              <span>Thanh toán bảo mật · Chính hãng VAT 100%</span>
+            </div>
           </div>
         </div>
       </div>
@@ -448,7 +411,7 @@ function CartContent() {
 export default function CartPage() {
   return (
     <ProtectedRoute>
-      <CustomerShell className="py-0">
+      <CustomerShell>
         <CartContent />
       </CustomerShell>
     </ProtectedRoute>

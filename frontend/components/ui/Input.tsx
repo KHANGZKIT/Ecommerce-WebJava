@@ -1,4 +1,5 @@
 import React from "react";
+import { AlertCircle } from "lucide-react";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -15,14 +16,15 @@ export function Input({
   disabled,
   ...props
 }: InputProps) {
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+  const inputId =
+    id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
   return (
     <div className="w-full space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-semibold text-[#1C1917] tracking-tight"
+          className="block text-xs font-semibold text-[#1A1A1A]"
         >
           {label}
         </label>
@@ -31,24 +33,22 @@ export function Input({
         <input
           id={inputId}
           disabled={disabled}
-          className={`w-full h-9 px-3 bg-white dark:bg-zinc-900 border text-xs text-[#1C1917] dark:text-zinc-100 placeholder-[#A8A29E] rounded-md transition-all focus:outline-none disabled:bg-[#F5F5F4] dark:disabled:bg-zinc-800 disabled:text-[#A8A29E] disabled:cursor-not-allowed ${
+          className={`w-full h-10 px-3.5 bg-white border text-sm text-[#1A1A1A] placeholder:text-[#8C8C8C] rounded-[6px] transition-colors focus:outline-none disabled:bg-[#F5F5F5] disabled:text-[#8C8C8C] disabled:cursor-not-allowed ${
             error
-              ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-1 focus:ring-[#DC2626]/20"
-              : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:ring-1 focus:ring-zinc-900/10"
+              ? "border-[#DC2626] focus:border-[#DC2626]"
+              : "border-[#D9D9D9] hover:border-[#999999] focus:border-[#C10007]"
           } ${className}`}
           {...props}
         />
       </div>
       {error && (
         <div className="flex items-center gap-1.5 text-xs text-[#DC2626] font-medium pt-0.5">
-          <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
       {!error && helperText && (
-        <p className="text-xs text-[#78716C]">{helperText}</p>
+        <p className="text-xs text-[#666666]">{helperText}</p>
       )}
     </div>
   );

@@ -70,7 +70,7 @@ spring:
         - id: product-service
           uri: http://product-service:8082
           predicates:
-            - Path=/api/v1/products,/api/v1/products/,/api/v1/products/{id:[0-9]+},/api/v1/products/{id:[0-9]+}/inventory,/api/v1/products/category/**,/api/v1/products/search/**,/api/v1/products/sku/**,/api/v1/categories/**
+            - Path=/api/v1/products,/api/v1/products/,/api/v1/products/{id:[0-9]+},/api/v1/products/{id:[0-9]+}/inventory,/api/v1/products/category/**,/api/v1/products/search/**,/api/v1/products/sku/**,/api/v1/products/admin/**,/api/v1/categories/**
           filters:
             - StripPrefix=0
             - AuthenticationFilter
