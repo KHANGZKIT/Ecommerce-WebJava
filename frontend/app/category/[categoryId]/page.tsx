@@ -241,56 +241,68 @@ function CategoryContent({
         ]}
       />
 
-      {/* GearVN Dark Red-Accented Category Banner */}
-      <section className="rounded-[8px] bg-[#0A0A0A] border-l-4 border-[#C10007] px-5 py-5 sm:px-7 sm:py-6 mb-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {isLoading ? (
-          <div className="space-y-2 animate-pulse">
-            <div className="h-7 w-52 bg-white/15 rounded-[4px]" />
-            <div className="h-4 w-72 bg-white/10 rounded-[4px]" />
+      {/* Clean Retail Category Header + Category Switcher */}
+      <section className="bg-white border border-[#E5E5E5] rounded-[8px] mb-4 overflow-hidden">
+        <div className="px-4 py-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {isLoading ? (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-6 w-48 bg-[#F0F0F0] rounded-[4px]" />
+              <div className="h-4 w-72 bg-[#F5F5F5] rounded-[4px]" />
+            </div>
+          ) : (
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="font-display text-lg sm:text-[22px] font-extrabold tracking-tight text-[#1A1A1A]">
+                  {category?.name}
+                </h1>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#F5F5F5] border border-[#E5E5E5] text-[11.5px] font-bold text-[#525252] tabular-nums">
+                  {totalElements} sản phẩm
+                </span>
+              </div>
+              {category?.description && category.description.trim() && (
+                <p className="text-xs sm:text-[13px] text-[#666666] mt-1 max-w-2xl">
+                  {category.description}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="hidden md:flex items-center gap-2 text-[11.5px] font-semibold text-[#525252] shrink-0">
+            <span className="px-2.5 py-1 rounded-[4px] bg-[#FAFAFA] border border-[#E5E5E5]">
+              Chính hãng 100%
+            </span>
+            <span className="px-2.5 py-1 rounded-[4px] bg-[#FAFAFA] border border-[#E5E5E5]">
+              Giao nhanh 2H
+            </span>
           </div>
-        ) : (
-          <div>
-            <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight uppercase">
-              {category?.name}
-            </h1>
-            {category?.description && category.description.trim() && (
-              <p className="text-xs sm:text-[13px] text-[#A3A3A3] mt-1 max-w-2xl">
-                {category.description}
-              </p>
-            )}
-          </div>
-        )}
-        <div className="inline-flex items-center px-3.5 py-1.5 rounded-[6px] bg-[#C10007] text-xs font-bold text-white tabular-nums shrink-0">
-          {totalElements} sản phẩm
         </div>
-      </section>
 
-      {/* Sharp Category Switcher */}
-      <section className="bg-white border border-[#E5E5E5] rounded-[8px] p-3 mb-4 overflow-x-auto hide-scrollbar">
-        <div className="flex items-center gap-2 min-w-max">
-          <Link
-            href="/shop"
-            className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-[#F5F5F5] text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007] text-xs font-semibold transition-colors"
-          >
-            Tất cả sản phẩm
-          </Link>
+        <div className="px-4 py-2.5 sm:px-5 bg-[#FAFAFA] border-t border-[#F0F0F0] overflow-x-auto hide-scrollbar">
+          <div className="flex items-center gap-2 min-w-max">
+            <Link
+              href="/shop"
+              className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-white text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007] text-xs font-semibold transition-colors"
+            >
+              Tất cả sản phẩm
+            </Link>
 
-          {categories.map((cat) => {
-            const isActive = cat.id === numericCatId;
-            return (
-              <Link
-                key={cat.id}
-                href={`/category/${cat.id}`}
-                className={`h-8 px-3.5 inline-flex items-center rounded-[4px] text-xs font-semibold transition-colors ${
-                  isActive
-                    ? "bg-[#C10007] text-white"
-                    : "bg-[#F5F5F5] text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007]"
-                }`}
-              >
-                {cat.name}
-              </Link>
-            );
-          })}
+            {categories.map((cat) => {
+              const isActive = cat.id === numericCatId;
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/category/${cat.id}`}
+                  className={`h-8 px-3.5 inline-flex items-center rounded-[4px] text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "bg-[#C10007] text-white"
+                      : "bg-white text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007]"
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </section>
 

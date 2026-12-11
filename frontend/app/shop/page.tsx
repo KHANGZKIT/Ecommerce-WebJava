@@ -189,40 +189,52 @@ function ShopContent() {
         items={[{ label: "Cửa hàng", href: "/shop", isCurrent: true }]}
       />
 
-      {/* GearVN Dark Red-Accented Header Banner */}
-      <section className="rounded-[8px] bg-[#0A0A0A] border-l-4 border-[#C10007] px-5 py-5 sm:px-7 sm:py-6 mb-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight uppercase">
-            Tất cả sản phẩm chính hãng
-          </h1>
-          <p className="text-xs sm:text-[13px] text-[#A3A3A3] mt-1 max-w-xl">
-            PC Gaming, Laptop, Màn hình, Smartphone & Gaming Gear nguyên seal — bảo hành chính hãng 100%.
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[6px] bg-[#C10007] text-xs font-bold text-white tabular-nums shrink-0">
-          {totalElements} sản phẩm
-        </div>
-      </section>
+      {/* Clean Retail Catalog Header + Category Switcher */}
+      <section className="bg-white border border-[#E5E5E5] rounded-[8px] mb-4 overflow-hidden">
+        <div className="px-4 py-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="font-display text-lg sm:text-[22px] font-extrabold tracking-tight text-[#1A1A1A]">
+                Tất cả sản phẩm
+              </h1>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#F5F5F5] border border-[#E5E5E5] text-[11.5px] font-bold text-[#525252] tabular-nums">
+                {totalElements} sản phẩm
+              </span>
+            </div>
+            <p className="text-xs sm:text-[13px] text-[#666666] mt-1">
+              PC Gaming, Laptop, Màn hình, Smartphone & Gaming Gear chính hãng · Giao nhanh 2H · Trả góp 0%
+            </p>
+          </div>
 
-      {/* Category Switcher Strip */}
-      <section className="bg-white border border-[#E5E5E5] rounded-[8px] p-3 mb-4 overflow-x-auto hide-scrollbar">
-        <div className="flex items-center gap-2 min-w-max">
-          <Link
-            href="/shop"
-            className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-[#C10007] text-white text-xs font-bold"
-          >
-            Tất cả ({totalElements})
-          </Link>
+          <div className="hidden md:flex items-center gap-2 text-[11.5px] font-semibold text-[#525252] shrink-0">
+            <span className="px-2.5 py-1 rounded-[4px] bg-[#FAFAFA] border border-[#E5E5E5]">
+              Bảo hành chính hãng
+            </span>
+            <span className="px-2.5 py-1 rounded-[4px] bg-[#FAFAFA] border border-[#E5E5E5]">
+              Đổi mới 30 ngày
+            </span>
+          </div>
+        </div>
 
-          {displayCategories.map((cat) => (
+        <div className="px-4 py-2.5 sm:px-5 bg-[#FAFAFA] border-t border-[#F0F0F0] overflow-x-auto hide-scrollbar">
+          <div className="flex items-center gap-2 min-w-max">
             <Link
-              key={cat.id}
-              href={`/category/${cat.id}`}
-              className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-[#F5F5F5] text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007] text-xs font-semibold transition-colors"
+              href="/shop"
+              className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-[#C10007] text-white text-xs font-bold"
             >
-              {cat.name}
+              Tất cả ({totalElements})
             </Link>
-          ))}
+
+            {displayCategories.map((cat) => (
+              <Link
+                key={cat.id}
+                href={`/category/${cat.id}`}
+                className="h-8 px-3.5 inline-flex items-center rounded-[4px] bg-white text-[#262626] border border-[#E5E5E5] hover:border-[#C10007] hover:text-[#C10007] text-xs font-semibold transition-colors"
+              >
+                {cat.name}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
