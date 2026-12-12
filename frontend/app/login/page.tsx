@@ -71,7 +71,7 @@ function LoginContent() {
     if (!trimmedEmail) {
       setEmailError("Vui lòng nhập email hoặc tài khoản.");
       isValid = false;
-    } else if (trimmedEmail.toLowerCase() !== "admin" && !EMAIL_REGEX.test(trimmedEmail)) {
+    } else if (trimmedEmail.includes("@") && !EMAIL_REGEX.test(trimmedEmail)) {
       setEmailError("Địa chỉ email không đúng định dạng.");
       isValid = false;
     }
@@ -251,7 +251,7 @@ function LoginContent() {
                 }}
                 disabled={isSubmitting}
                 autoComplete="username"
-                placeholder="tenban@email.com hoặc admin"
+                placeholder="tenban@email.com"
                 className={`h-11 w-full px-3.5 bg-[#F5F5F5] focus:bg-white border rounded-[6px] text-sm text-[#1A1A1A] placeholder:text-[#8C8C8C] focus:outline-none transition-colors disabled:opacity-60 ${
                   emailError
                     ? "border-[#DC2626] focus:border-[#DC2626]"
