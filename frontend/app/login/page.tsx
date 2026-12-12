@@ -69,18 +69,15 @@ function LoginContent() {
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setEmailError("Vui lòng nhập địa chỉ email.");
+      setEmailError("Vui lòng nhập email hoặc tài khoản.");
       isValid = false;
-    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+    } else if (trimmedEmail.toLowerCase() !== "admin" && !EMAIL_REGEX.test(trimmedEmail)) {
       setEmailError("Địa chỉ email không đúng định dạng.");
       isValid = false;
     }
 
     if (!password) {
       setPasswordError("Vui lòng nhập mật khẩu.");
-      isValid = false;
-    } else if (password.length < 8) {
-      setPasswordError("Mật khẩu phải có ít nhất 8 ký tự.");
       isValid = false;
     }
 
@@ -240,11 +237,11 @@ function LoginContent() {
                 htmlFor="login-email"
                 className="block text-xs font-bold text-[var(--ink)] mb-1.5"
               >
-                Địa chỉ email
+                Email hoặc tài khoản
               </label>
               <input
                 id="login-email"
-                type="email"
+                type="text"
                 name="email"
                 value={email}
                 onChange={(e) => {
@@ -253,8 +250,8 @@ function LoginContent() {
                   if (serverError) setServerError(null);
                 }}
                 disabled={isSubmitting}
-                autoComplete="email"
-                placeholder="tenban@email.com"
+                autoComplete="username"
+                placeholder="tenban@email.com hoặc admin"
                 className={`h-11 w-full px-3.5 bg-[#F5F5F5] focus:bg-white border rounded-[6px] text-sm text-[#1A1A1A] placeholder:text-[#8C8C8C] focus:outline-none transition-colors disabled:opacity-60 ${
                   emailError
                     ? "border-[#DC2626] focus:border-[#DC2626]"
