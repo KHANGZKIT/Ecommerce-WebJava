@@ -58,7 +58,7 @@ function buildRealRevenueSeries(orders: OrderDto[]) {
     const d = new Date(ord.createdAt);
     if (isNaN(d.getTime())) continue;
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const label = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const label = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getFullYear()).slice(-2)}`;
     const prev = buckets.get(key) || { label, revenue: 0, orders: 0 };
     prev.revenue += Number(ord.totalAmount || 0);
     prev.orders += 1;
