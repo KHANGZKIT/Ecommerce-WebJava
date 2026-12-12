@@ -113,8 +113,18 @@ export default function AdminDashboardPage() {
 
   const lowStockProducts = products.filter((p) => p.stockQuantity < 10);
   const totalCustomers = users.filter((u) => u.role === "CUSTOMER").length;
-  const totalVerifiedRevenue = stats?.totalVerifiedRevenue ?? 0;
-  const totalOrdersProcessed = stats?.totalOrders ?? 0;
+  const confirmedOrdersList = allOrders.filter((o) =>
+    CONFIRMED_ORDER_STATUSES.has(o.status)
+  );
+  const ordersConfirmedRevenue = confirmedOrdersList.reduce(
+    (sum, o) => sum + Number(o.totalAmount || 0),
+    0
+  );
+  const totalVerifiedRevenue =
+    stats?.totalVerifiedRevenue && stats.totalVerifiedRevenue > 0
+      ? stats.totalVerifiedRevenue
+      : ordersConfirmedRevenue;
+  const totalOrdersProcessed = stats?.totalOrders ?? allOrders.length;
 
   const revenueTrendData = buildRealRevenueSeries(allOrders);
 
@@ -168,7 +178,7 @@ export default function AdminDashboardPage() {
             {loading ? (
               <Skeleton className="h-8 w-36" />
             ) : (
-              <div className="text-2xl font-extrabold text-[var(--ink)] tracking-tight tabular-nums">
+              <div className="text-xl xl:text-2xl font-extrabold text-[var(--ink)] tracking-tight tabular-nums whitespace-nowrap">
                 <NumberTicker
                   value={totalVerifiedRevenue}
                   formatter={(v) => formatVND(v)}
@@ -177,9 +187,9 @@ export default function AdminDashboardPage() {
             )}
             <p className="text-xs text-[var(--ink-muted)] mt-1.5 flex items-center gap-1 font-medium">
               <span className="text-emerald-600 font-bold inline-flex items-center">
-                <TrendingUp className="size-3 mr-0.5" /> Xác thực
+                <TrendingUp className="size-3 mr-0.5" /> {confirmedOrdersList.length} đơn
               </span>{" "}
-              từ cổng thanh toán MoMo
+              đã xác nhận &amp; giao hàng
             </p>
           </div>
         </Card>

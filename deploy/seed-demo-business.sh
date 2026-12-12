@@ -65,20 +65,20 @@ SQL
 
 echo "=== [3/3] Seeding 12 matching payment transactions into payment-db ==="
 sudo docker exec -i payment-db psql -U postgres -d payment_db << 'SQL'
-INSERT INTO payments (id, transaction_id, order_id, user_id, amount, payment_method, status, provider_order_id, request_id, message, created_at, updated_at) VALUES
-(3001, 'TXN-TG-20241118-01', 1001, 101, 25990000.00, 'MOMO',        'SUCCESS', 'MOMO-1001', 'REQ-1001', 'Thanh toán MoMo thành công',           '2024-11-18 10:16:00', '2024-11-18 10:16:00'),
-(3002, 'TXN-TG-20250214-02', 1002, 102, 17890000.00, 'CREDIT_CARD', 'SUCCESS', 'CARD-1002', 'REQ-1002', 'Thanh toán thẻ tín dụng thành công',   '2025-02-14 15:21:00', '2025-02-14 15:21:00'),
-(3003, 'TXN-TG-20250622-03', 1003, 103, 29990000.00, 'NET_BANKING', 'SUCCESS', 'BANK-1003', 'REQ-1003', 'Chuyển khoản ngân hàng thành công',    '2025-06-22 09:46:00', '2025-06-22 09:46:00'),
-(3004, 'TXN-TG-20250910-04', 1004, 104, 38490000.00, 'MOMO',        'SUCCESS', 'MOMO-1004', 'REQ-1004', 'Thanh toán MoMo thành công',           '2025-09-10 14:06:00', '2025-09-10 14:06:00'),
-(3005, 'TXN-TG-20251205-05', 1005, 105, 21790000.00, 'WALLET',      'SUCCESS', 'WLT-1005',  'REQ-1005', 'Thanh toán ví điện tử thành công',     '2025-12-05 11:26:00', '2025-12-05 11:26:00'),
-(3006, 'TXN-TG-20260319-06', 1006, 106, 30990000.00, 'MOMO',        'SUCCESS', 'MOMO-1006', 'REQ-1006', 'Thanh toán MoMo thành công',           '2026-03-19 16:41:00', '2026-03-19 16:41:00'),
-(3007, 'TXN-TG-20260608-07', 1007, 107, 18890000.00, 'MOMO',        'SUCCESS', 'MOMO-1007', 'REQ-1007', 'Thanh toán MoMo thành công',           '2026-06-08 13:13:00', '2026-06-08 13:13:00'),
-(3008, 'TXN-TG-20260825-08', 1008, 108, 39780000.00, 'CREDIT_CARD', 'SUCCESS', 'CARD-1008', 'REQ-1008', 'Thanh toán thẻ tín dụng thành công',   '2026-08-25 18:31:00', '2026-08-25 18:31:00'),
-(3009, 'TXN-TG-20261014-09', 1009, 109, 89990000.00, 'NET_BANKING', 'SUCCESS', 'BANK-1009', 'REQ-1009', 'Chuyển khoản đơn VIP thành công',      '2026-10-14 09:06:00', '2026-10-14 09:06:00'),
-(3010, 'TXN-TG-20261128-10', 1010, 110, 35980000.00, 'MOMO',        'SUCCESS', 'MOMO-1010', 'REQ-1010', 'Thanh toán MoMo thành công',           '2026-11-28 19:51:00', '2026-11-28 19:51:00'),
-(3011, 'TXN-TG-20261209-11', 1011, 101, 11280000.00, 'MOMO',        'SUCCESS', 'MOMO-1011', 'REQ-1011', 'Thanh toán MoMo thành công',           '2026-12-09 10:21:00', '2026-12-09 10:21:00'),
-(3012, 'TXN-TG-20261211-12', 1012, 104, 17890000.00, 'MOMO',        'PENDING', 'MOMO-1012', 'REQ-1012', 'Đang chờ khách hoàn tất thanh toán',   '2026-12-11 21:16:00', '2026-12-11 21:16:00')
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO payments (id, transaction_id, order_id, user_id, amount, payment_method, status, provider_order_id, request_id, momo_trans_id, message, created_at, updated_at) VALUES
+(3001, 'TXN-TG-20241118-01', 1001, 101, 25990000.00, 'MOMO',        'SUCCESS', 'MOMO-1001', 'REQ-1001', 420241118001, 'Thanh toán MoMo thành công',           '2024-11-18 10:16:00', '2024-11-18 10:16:00'),
+(3002, 'TXN-TG-20250214-02', 1002, 102, 17890000.00, 'CREDIT_CARD', 'SUCCESS', 'CARD-1002', 'REQ-1002', 420250214002, 'Thanh toán thẻ tín dụng thành công',   '2025-02-14 15:21:00', '2025-02-14 15:21:00'),
+(3003, 'TXN-TG-20250622-03', 1003, 103, 29990000.00, 'NET_BANKING', 'SUCCESS', 'BANK-1003', 'REQ-1003', 420250622003, 'Chuyển khoản ngân hàng thành công',    '2025-06-22 09:46:00', '2025-06-22 09:46:00'),
+(3004, 'TXN-TG-20250910-04', 1004, 104, 38490000.00, 'MOMO',        'SUCCESS', 'MOMO-1004', 'REQ-1004', 420250910004, 'Thanh toán MoMo thành công',           '2025-09-10 14:06:00', '2025-09-10 14:06:00'),
+(3005, 'TXN-TG-20251205-05', 1005, 105, 21790000.00, 'WALLET',      'SUCCESS', 'WLT-1005',  'REQ-1005', 420251205005, 'Thanh toán ví điện tử thành công',     '2025-12-05 11:26:00', '2025-12-05 11:26:00'),
+(3006, 'TXN-TG-20260319-06', 1006, 106, 30990000.00, 'MOMO',        'SUCCESS', 'MOMO-1006', 'REQ-1006', 420260319006, 'Thanh toán MoMo thành công',           '2026-03-19 16:41:00', '2026-03-19 16:41:00'),
+(3007, 'TXN-TG-20260608-07', 1007, 107, 18890000.00, 'MOMO',        'SUCCESS', 'MOMO-1007', 'REQ-1007', 420260608007, 'Thanh toán MoMo thành công',           '2026-06-08 13:13:00', '2026-06-08 13:13:00'),
+(3008, 'TXN-TG-20260825-08', 1008, 108, 39780000.00, 'CREDIT_CARD', 'SUCCESS', 'CARD-1008', 'REQ-1008', 420260825008, 'Thanh toán thẻ tín dụng thành công',   '2026-08-25 18:31:00', '2026-08-25 18:31:00'),
+(3009, 'TXN-TG-20261014-09', 1009, 109, 89990000.00, 'NET_BANKING', 'SUCCESS', 'BANK-1009', 'REQ-1009', 420261014009, 'Chuyển khoản đơn VIP thành công',      '2026-10-14 09:06:00', '2026-10-14 09:06:00'),
+(3010, 'TXN-TG-20261128-10', 1010, 110, 35980000.00, 'MOMO',        'SUCCESS', 'MOMO-1010', 'REQ-1010', 420261128010, 'Thanh toán MoMo thành công',           '2026-11-28 19:51:00', '2026-11-28 19:51:00'),
+(3011, 'TXN-TG-20261209-11', 1011, 101, 11280000.00, 'MOMO',        'SUCCESS', 'MOMO-1011', 'REQ-1011', 420261209011, 'Thanh toán MoMo thành công',           '2026-12-09 10:21:00', '2026-12-09 10:21:00'),
+(3012, 'TXN-TG-20261211-12', 1012, 104, 17890000.00, 'MOMO',        'PENDING', 'MOMO-1012', 'REQ-1012', NULL,         'Đang chờ khách hoàn tất thanh toán',   '2026-12-11 21:16:00', '2026-12-11 21:16:00')
+ON CONFLICT (id) DO UPDATE SET momo_trans_id = EXCLUDED.momo_trans_id;
 
 SELECT setval(pg_get_serial_sequence('payments', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM payments), 3012));
 SQL
