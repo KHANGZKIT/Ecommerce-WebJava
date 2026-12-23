@@ -75,7 +75,7 @@ const WELCOME_MSG: UiMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Xin chào! Mình là **Trợ lý AI TECHGEAR (RAG)** — tra cứu trực tiếp trên **CSDL sản phẩm thật** và **tài liệu chính sách bảo hành / giao hàng**.\nBạn đang tìm cấu hình, ngân sách hay chính sách nào?",
+    "Xin chào! Mình là **Trợ lý AI TECHGEAR** — tra cứu trực tiếp trên **CSDL sản phẩm thật** và **tài liệu chính sách bảo hành / giao hàng**.\nBạn đang tìm cấu hình, ngân sách hay chính sách nào?",
 };
 
 export function AiAssistantWidget() {
@@ -179,9 +179,6 @@ export function AiAssistantWidget() {
           <div className="hidden sm:flex flex-col items-start leading-tight text-left">
             <span className="text-[12px] font-extrabold tracking-tight flex items-center gap-1">
               TECHGEAR AI
-              <span className="px-1 py-[1px] rounded-[3px] bg-[#FFD500] text-[#0A0A0A] text-[9px] font-black">
-                RAG
-              </span>
             </span>
             <span className="text-[10px] text-white/70 font-medium">
               Tư vấn cấu hình &amp; chính sách
@@ -193,7 +190,7 @@ export function AiAssistantWidget() {
       {/* Docked Chat Panel */}
       {open && (
         <section
-          aria-label="Trợ lý AI RAG TECHGEAR"
+          aria-label="Trợ lý AI TECHGEAR"
           className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] sm:w-[410px] h-[min(620px,calc(100vh-5.5rem))] bg-white border border-[#D4D4D4] rounded-[8px] shadow-[0_20px_55px_rgba(0,0,0,0.28)] flex flex-col overflow-hidden"
         >
           {/* Crisp TechGear Dark Header */}
@@ -207,9 +204,6 @@ export function AiAssistantWidget() {
                   <h2 className="text-[13px] font-extrabold tracking-tight truncate">
                     Trợ lý AI TECHGEAR
                   </h2>
-                  <span className="px-1.5 py-[1px] rounded-[3px] bg-[#FFD500] text-[#0A0A0A] text-[9px] font-black uppercase">
-                    RAG
-                  </span>
                 </div>
                 <p className="text-[10.5px] text-white/70 truncate">
                   {productContextId
@@ -266,7 +260,7 @@ export function AiAssistantWidget() {
                     <div className="mt-2 pt-1.5 border-t border-[#F0F0F0] flex items-center justify-between gap-2 text-[10px] text-[#737373]">
                       <span className="inline-flex items-center gap-1 font-semibold">
                         <Sparkles className="w-2.5 h-2.5 text-[#C10007]" />
-                        {msg.mode === "gemini-rag" ? "Gemini RAG" : "RAG Truy xuất"}
+                        {msg.mode === "gemini-rag" ? "Gemini AI" : "Tìm kiếm thông minh"}
                       </span>
                       <span className="tabular-nums">{msg.metaText}</span>
                     </div>
@@ -335,7 +329,7 @@ export function AiAssistantWidget() {
                       className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#155DFC] hover:underline cursor-pointer"
                     >
                       <FileText className="w-3 h-3" />
-                      <span>Nguồn trích dẫn RAG ({msg.citations.length})</span>
+                      <span>Nguồn tham khảo ({msg.citations.length})</span>
                       {expandedCitations[msg.id] ? (
                         <ChevronUp className="w-3 h-3" />
                       ) : (
@@ -374,7 +368,7 @@ export function AiAssistantWidget() {
               <div className="flex items-start">
                 <div className="rounded-[8px] bg-white border border-[#E5E5E5] px-3 py-2 text-[12px] text-[#525252] inline-flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C10007]" />
-                  <span>Đang truy xuất RAG &amp; tổng hợp câu trả lời...</span>
+                  <span>Đang tra cứu sản phẩm &amp; tổng hợp câu trả lời...</span>
                 </div>
               </div>
             )}
