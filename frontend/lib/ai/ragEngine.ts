@@ -375,7 +375,7 @@ function scoreProduct(
 
 function getGeminiConfig() {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+  const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
   return { apiKey, model, enabled: Boolean(apiKey) };
 }
 
@@ -459,7 +459,7 @@ async function callGeminiJson<T>(
   if (!enabled) return null;
 
   const modelCandidates = Array.from(
-    new Set([model, "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite"])
+    new Set([model, "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"])
   );
 
   for (const candidateModel of modelCandidates) {
@@ -469,9 +469,6 @@ async function callGeminiJson<T>(
         responseMimeType: "application/json",
         maxOutputTokens: 1200,
       };
-      if (candidateModel.startsWith("gemini-2.5")) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -564,7 +561,7 @@ function buildFallbackChatAnswer(
       );
     }
     lines.push(
-      "\n*(Chế độ truy xuất RAG cục bộ — gắn GEMINI_API_KEY trên server để bật phân tích hội thoại sâu bằng Gemini 2.5 Flash.)*"
+      "\n*(Chế độ truy xuất RAG cục bộ — gắn GEMINI_API_KEY trên server để bật phân tích hội thoại sâu bằng Gemini.)*"
     );
   } else if (lines.length === 0) {
     lines.push(
