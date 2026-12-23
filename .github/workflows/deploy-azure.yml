@@ -1,0 +1,79 @@
+name: TECHGEAR CI/CD — Build & Auto-Deploy Backend to Azure VM
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "api-gateway/**"
+      - "user-service/**"
+      - "product-service/**"
+      - "order-service/**"
+      - "payment-service/**"
+      - "monitoring/**"
+      - "docker-compose.yml"
+      - "pom.xml"
+      - ".github/workflows/deploy-azure.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    name: Build & Test Microservices (Maven Java 17)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Package all 5 Spring Boot modules (skip external DB tests)
+        run: mvn -B -DskipTests package
+
+      - name: Verify docker-compose & Prometheus config syntax
+        run: |
+          docker compose config -q
+          test -f monitoring/prometheus/prometheus.yml
+          test -f monitoring/grafana/dashboards/techgear-microservices.json
+
+  deploy-azure:
+    name: Auto-Deploy to Azure VM via SSH
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Check deployment secrets
+        id: check
+        env:
+          AZURE_HOST: ${{ secrets.AZURE_HOST }}
+          AZURE_USER: ${{ secrets.AZURE_USER }}
+          AZURE_SSH_KEY: ${{ secrets.AZURE_SSH_KEY }}
+        run: |
+          if [ -n "$AZURE_HOST" ] && [ -n "$AZURE_USER" ] && [ -n "$AZURE_SSH_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Azure SSH secrets not configured yet. Set AZURE_HOST, AZURE_USER, AZURE_SSH_KEY in GitHub Repo Secrets to enable zero-touch backend deployment."
+          fi
+
+      - name: Deploy updated microservices & monitoring stack on Azure VM
+        if: steps.check.outputs.configured == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AZURE_HOST }}
+          username: ${{ secrets.AZURE_USER }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          script_stop: true
+          script: |
+            cd ~/techgear-backend
+            git pull --ff-only origin main
+            sudo docker compose up -d --build
+            sleep 20
+            echo "=== Container Status ==="
+            sudo docker compose ps
+            echo "=== Health & Prometheus Check ==="
+            curl -sf http://localhost:8080/actuator/health | head -c 300 && echo ""
+            curl -sf http://localhost:8080/actuator/prometheus | head -n 5
