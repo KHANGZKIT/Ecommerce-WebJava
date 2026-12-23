@@ -51,7 +51,7 @@ export async function loadCatalogIndex(forceRefresh = false): Promise<IndexedPro
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(3200),
     });
 
     if (!res.ok) {

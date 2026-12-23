@@ -454,43 +454,65 @@ async function tryGeminiSemanticRerank(
 async function callGeminiJson<T>(
   systemInstruction: string,
   userPrompt: string
-): Promise<T | null> {
+): Promise<{ data: T; usedModel: string } | null> {
   const { apiKey, model, enabled } = getGeminiConfig();
   if (!enabled) return null;
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(15000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.25,
-            responseMimeType: "application/json",
-            maxOutputTokens: 1200,
-          },
-        }),
+  const modelCandidates = Array.from(
+    new Set([model, "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite"])
+  );
+
+  for (const candidateModel of modelCandidates) {
+    try {
+      const generationConfig: Record<string, unknown> = {
+        temperature: 0.25,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1200,
+      };
+      if (candidateModel.startsWith("gemini-2.5")) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
       }
-    );
 
-    if (!res.ok) return null;
-    const payload = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) return null;
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(12000),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            generationConfig,
+          }),
+        }
+      );
 
-    const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    return JSON.parse(cleaned) as T;
-  } catch {
-    return null;
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        console.warn(`[Gemini ${candidateModel}] HTTP ${res.status}: ${errText.slice(0, 180)}`);
+        continue;
+      }
+
+      const payload = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+      };
+      const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) continue;
+
+      const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      const parsed = JSON.parse(cleaned) as T;
+      return { data: parsed, usedModel: candidateModel };
+    } catch (err) {
+      console.warn(
+        `[Gemini ${candidateModel}] Error:`,
+        err instanceof Error ? err.message : String(err)
+      );
+    }
   }
+
+  return null;
 }
 
 function toProductCard(p: ProductDto, reason?: string, score?: number): AiProductCard {
@@ -617,6 +639,7 @@ export async function runRagChat(
   let answer = "";
   let selectedIds: number[] = topProducts.slice(0, 4).map((p) => p.item.raw.id);
   let mode: "gemini-rag" | "rag-retrieval" = "rag-retrieval";
+  let usedModelName = model;
 
   if (enabled) {
     const historyBlock = history
@@ -638,14 +661,16 @@ QUY TẮC CHỐNG BỊA ĐẶT (RAG STRICT GROUNDING):
 
     const userPrompt = `${historyBlock ? `[LỊCH SỬ GẦN ĐÂY]\n${historyBlock}\n\n` : ""}[NGỮ CẢNH RAG]\n${contextLines.join("\n") || "(Không có dữ liệu khớp)"}\n\n[CÂU HỎI CỦA KHÁCH]\n${message}`;
 
-    const aiResult = await callGeminiJson<{
+    const aiCall = await callGeminiJson<{
       answer?: string;
       recommendedProductIds?: number[];
     }>(systemInstruction, userPrompt);
+    const aiResult = aiCall?.data;
 
-    if (aiResult?.answer) {
+    if (aiCall && aiResult?.answer) {
       answer = aiResult.answer.trim();
       mode = "gemini-rag";
+      usedModelName = aiCall.usedModel;
       if (Array.isArray(aiResult.recommendedProductIds)) {
         const validSet = new Set([
           ...topProducts.map((p) => p.item.raw.id),
@@ -704,7 +729,7 @@ QUY TẮC CHỐNG BỊA ĐẶT (RAG STRICT GROUNDING):
     citations,
     intent,
     mode,
-    model: mode === "gemini-rag" ? model : "hybrid-lexical-rag",
+    model: mode === "gemini-rag" ? usedModelName : "hybrid-lexical-rag",
     latencyMs: Date.now() - start,
     catalogCount: catalog.length,
     policyChunksScanned: allPolicyChunks.length,
@@ -858,12 +883,13 @@ Hãy phân tích so sánh các sản phẩm theo tiêu chí ưu tiên của khá
   ]
 }`;
 
-    const aiRes = await callGeminiJson<Partial<AiCompareResponse>>(
+    const aiCall = await callGeminiJson<Partial<AiCompareResponse>>(
       systemInstruction,
       `[TIÊU CHÍ ƯU TIÊN]\n${priority}\n\n[DANH SÁCH SẢN PHẨM TỪ DB]\n${context}`
     );
+    const aiRes = aiCall?.data;
 
-    if (aiRes?.summary && Array.isArray(aiRes.breakdown) && aiRes.breakdown.length > 0) {
+    if (aiCall && aiRes?.summary && Array.isArray(aiRes.breakdown) && aiRes.breakdown.length > 0) {
       return {
         summary: aiRes.summary,
         recommendedProductId: aiRes.recommendedProductId ?? products[0].id,
@@ -878,7 +904,7 @@ Hãy phân tích so sánh các sản phẩm theo tiêu chí ưu tiên của khá
           productId: p.id,
         })),
         mode: "gemini-rag",
-        model,
+        model: aiCall.usedModel,
         latencyMs: Date.now() - start,
       };
     }
