@@ -3,6 +3,7 @@ import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { CompareProvider } from "@/components/catalog/CompareContext";
 import { CompareTray } from "@/components/catalog/CompareTray";
+import { AiAssistantWidget } from "@/components/ai/AiAssistantWidget";
 
 export function CustomerShell({
   children,
@@ -25,6 +26,7 @@ export function CustomerShell({
           {children}
         </main>
         <CompareTray />
+        <AiAssistantWidget />
         <Footer />
       </div>
     </CompareProvider>

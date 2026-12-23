@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, X, ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { Search, X, ChevronLeft, ChevronRight, Sparkles, Loader2, ArrowUpRight } from "lucide-react";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -12,19 +13,25 @@ import {
   ProductGridSkeleton,
 } from "@/components/ui/FeedbackStates";
 import { searchProductsApi } from "@/lib/api/catalog";
+import { semanticAiSearchApi } from "@/lib/api/ai";
+import { AiSearchResponse } from "@/lib/ai/types";
 import { Page, ProductDto } from "@/types/catalog";
 import { ApiError } from "@/lib/api/client";
 
 const PAGE_SIZE = 20;
 
 const QUICK_SEARCH_TAGS = [
-  "RTX 5080",
+  "laptop sinh viên IT dưới 25tr",
+  "màn hình 2K 200Hz+ chơi FPS",
+  "tai nghe chơi game dưới 2tr",
+  "RTX 5060",
   "ASUS ROG",
-  "Acer Predator",
-  "MacBook",
-  "iPhone",
   "Màn hình OLED",
 ];
+
+function formatVnd(price: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(Math.round(price))}₫`;
+}
 
 function SearchContent() {
   const router = useRouter();
@@ -41,6 +48,8 @@ function SearchContent() {
   const [pageData, setPageData] = useState<Page<ProductDto> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [semanticResult, setSemanticResult] = useState<AiSearchResponse | null>(null);
+  const [semanticLoading, setSemanticLoading] = useState<boolean>(false);
 
   useEffect(() => {
     setInputVal(rawKeyword);
@@ -82,8 +91,16 @@ function SearchContent() {
   useEffect(() => {
     if (keyword) {
       executeSearch(keyword, backendPage);
+      if (backendPage === 0) {
+        setSemanticLoading(true);
+        semanticAiSearchApi({ query: keyword, limit: 5 })
+          .then((res) => setSemanticResult(res))
+          .catch(() => setSemanticResult(null))
+          .finally(() => setSemanticLoading(false));
+      }
     } else {
       setPageData(null);
+      setSemanticResult(null);
       setIsLoading(false);
       setError(null);
     }
@@ -148,7 +165,7 @@ function SearchContent() {
 
         <div className="flex flex-wrap items-center gap-2 mt-3">
           <span className="text-xs font-semibold text-[#666666]">
-            Từ khóa phổ biến:
+            Gợi ý thông minh (AI/RAG):
           </span>
           {QUICK_SEARCH_TAGS.map((tag) => (
             <button
@@ -164,6 +181,79 @@ function SearchContent() {
           ))}
         </div>
       </section>
+
+      {/* AI Semantic Search (RAG) Panel */}
+      {keyword && (semanticLoading || (semanticResult && semanticResult.results.length > 0)) && (
+        <section className="rounded-[8px] bg-white border border-[#E5E5E5] overflow-hidden">
+          <div className="px-4 py-3 bg-[#0A0A0A] text-white flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 text-[#FFD500] shrink-0" />
+              <h2 className="text-[13px] font-extrabold tracking-tight truncate">
+                Gợi ý ngữ nghĩa AI (Semantic RAG Search)
+              </h2>
+              <span className="px-1.5 py-[1px] rounded-[3px] bg-[#C10007] text-white text-[9.5px] font-black uppercase">
+                {semanticResult?.mode === "gemini-rag" ? "Gemini RAG" : "RAG Hybrid"}
+              </span>
+            </div>
+            {semanticResult && (
+              <span className="text-[11px] text-white/75 tabular-nums">
+                Quét {semanticResult.catalogCount} SP · {semanticResult.latencyMs}ms
+              </span>
+            )}
+          </div>
+
+          <div className="p-4">
+            {semanticLoading ? (
+              <div className="flex items-center gap-2 text-xs text-[#666666]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#C10007]" />
+                <span>Đang phân tích ý định tìm kiếm và đối chiếu thông số sản phẩm...</span>
+              </div>
+            ) : semanticResult ? (
+              <div className="space-y-3">
+                <p className="text-xs font-medium text-[#525252]">
+                  {semanticResult.interpretation}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                  {semanticResult.results.map((prod) => (
+                    <Link
+                      key={prod.id}
+                      href={`/products/${prod.id}`}
+                      className="group p-2.5 rounded-[6px] bg-[#FAFAFA] hover:bg-white border border-[#E5E5E5] hover:border-[#C10007] transition-all flex flex-col gap-2"
+                    >
+                      <div className="aspect-[4/3] w-full rounded-[4px] bg-white p-2 flex items-center justify-center overflow-hidden">
+                        {prod.imageUrl ? (
+                          <img
+                            src={prod.imageUrl}
+                            alt={prod.name}
+                            className="w-full h-full object-contain group-hover:scale-[1.04] transition-transform"
+                          />
+                        ) : (
+                          <span className="text-[10px] font-bold text-[#999999]">TECHGEAR</span>
+                        )}
+                      </div>
+                      <div className="space-y-1 flex-1 flex flex-col">
+                        <h3 className="text-[12px] font-bold text-[#1A1A1A] group-hover:text-[#C10007] line-clamp-2 leading-snug">
+                          {prod.name}
+                        </h3>
+                        <div className="text-[13px] font-extrabold text-[#C10007] tabular-nums">
+                          {formatVnd(prod.price)}
+                        </div>
+                        {prod.reason && (
+                          <p className="mt-auto pt-1 text-[10.5px] font-medium text-[#155DFC] flex items-center justify-between gap-1">
+                            <span className="truncate">{prod.reason}</span>
+                            <ArrowUpRight className="w-3 h-3 shrink-0" />
+                          </p>
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      )}
 
       {!keyword && (
         <EmptyState
@@ -195,13 +285,27 @@ function SearchContent() {
         !error &&
         !isLoading &&
         pageData &&
-        (pageData.totalElements === 0 || pageData.empty) && (
+        (pageData.totalElements === 0 || pageData.empty) &&
+        !(semanticResult && semanticResult.results.length > 0) &&
+        !semanticLoading && (
           <EmptyState
             title={`Không tìm thấy sản phẩm cho "${keyword}"`}
             message="Vui lòng kiểm tra lại chính tả hoặc thử từ khóa ngắn gọn hơn."
             actionLabel="Xem toàn bộ sản phẩm"
             onAction={() => router.push("/shop")}
           />
+        )}
+
+      {keyword &&
+        !error &&
+        !isLoading &&
+        pageData &&
+        (pageData.totalElements === 0 || pageData.empty) &&
+        semanticResult &&
+        semanticResult.results.length > 0 && (
+          <div className="px-4 py-3 bg-[#FAFAFA] border border-[#E5E5E5] rounded-[8px] text-xs text-[#666666]">
+            Tìm kiếm từ khóa chính xác (SQL) trả về 0 kết quả vì đây là câu hỏi ngôn ngữ tự nhiên — hệ thống đã tự động dùng <strong>AI Semantic RAG</strong> ở trên để chọn đúng <strong>{semanticResult.results.length}</strong> sản phẩm sát nhu cầu nhất.
+          </div>
         )}
 
       {keyword &&

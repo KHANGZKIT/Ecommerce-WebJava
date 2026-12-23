@@ -3,13 +3,23 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { X, ArrowLeft, GitCompareArrows, ArrowRight } from "lucide-react";
+import { X, ArrowLeft, GitCompareArrows, ArrowRight, Sparkles, Loader2, CheckCircle2, AlertCircle, Trophy } from "lucide-react";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { useCompare } from "@/components/catalog/CompareContext";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getProductByIdApi } from "@/lib/api/catalog";
+import { analyzeAiCompareApi } from "@/lib/api/ai";
+import { AiCompareResponse } from "@/lib/ai/types";
 import { ProductDto } from "@/types/catalog";
 import { extractSpecChips } from "@/lib/formatProduct";
+
+const COMPARE_PRIORITIES = [
+  "Cân bằng hiệu năng / giá",
+  "Gaming FPS / AAA",
+  "Lập trình & CNTT",
+  "Đồ họa & Dựng phim",
+  "Tối ưu ngân sách",
+];
 
 function formatNumberVi(price: number) {
   return new Intl.NumberFormat("vi-VN").format(price);
@@ -72,6 +82,10 @@ function CompareContent() {
   const { items, removeItem, clearAll } = useCompare();
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [priority, setPriority] = useState(COMPARE_PRIORITIES[0]);
+  const [aiResult, setAiResult] = useState<AiCompareResponse | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const idsQuery = searchParams.get("ids");
   const targetIds = idsQuery
@@ -111,6 +125,30 @@ function CompareContent() {
       active = false;
     };
   }, [idsKey]);
+
+  useEffect(() => {
+    setAiResult(null);
+    setAiError(null);
+  }, [idsKey, priority]);
+
+  const handleRunAiCompare = async () => {
+    if (products.length < 2 || aiLoading) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await analyzeAiCompareApi({
+        productIds: products.map((p) => p.id),
+        priority,
+      });
+      setAiResult(res);
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "Không thể phân tích so sánh lúc này."
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const parsedList = products.map((p) => parseStructuredSpecs(p));
 
@@ -263,6 +301,188 @@ function CompareContent() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* AI + RAG Comparison Advisor */}
+      {!loading && products.length >= 2 && (
+        <section className="bg-white border border-[#E5E5E5] rounded-[8px] overflow-hidden">
+          <div className="px-5 py-4 bg-[#FAFAFA] border-b border-[#E5E5E5] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#C10007]" />
+                <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1A1A1A]">
+                  AI Phân tích &amp; Gợi ý chọn máy
+                </h2>
+                <span className="px-1.5 py-0.5 rounded-[3px] bg-[#0A0A0A] text-[#FFD500] text-[9.5px] font-black uppercase">
+                  RAG
+                </span>
+              </div>
+              <p className="text-xs text-[#666666]">
+                Chọn tiêu chí ưu tiên để AI đối chiếu trực tiếp thông số &amp; giá bán thật từ CSDL.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {COMPARE_PRIORITIES.map((item) => {
+                const active = priority === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setPriority(item)}
+                    className={`h-8 px-3 rounded-[4px] text-xs font-semibold cursor-pointer transition-colors ${
+                      active
+                        ? "bg-[#0A0A0A] text-white border border-[#0A0A0A]"
+                        : "bg-white text-[#262626] border border-[#D9D9D9] hover:border-[#C10007] hover:text-[#C10007]"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleRunAiCompare}
+                disabled={aiLoading}
+                className="tg-press h-8 px-4 rounded-[6px] bg-[#C10007] hover:bg-[#9F0712] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {aiLoading ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Đang phân tích...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Phân tích bằng AI</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="p-5">
+            {aiError && (
+              <div className="p-3 rounded-[6px] bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{aiError}</span>
+              </div>
+            )}
+
+            {!aiResult && !aiLoading && !aiError && (
+              <p className="text-xs sm:text-sm text-[#666666]">
+                Nhấn <strong>&ldquo;Phân tích bằng AI&rdquo;</strong> để nhận bảng điểm ưu/nhược điểm và khuyến nghị chiếc máy phù hợp nhất theo tiêu chí <strong>{priority}</strong>.
+              </p>
+            )}
+
+            {aiResult && (
+              <div className="space-y-4">
+                {/* Winner Banner */}
+                <div className="p-4 rounded-[8px] bg-[#0A0A0A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#FFD500] uppercase tracking-wider">
+                      <Trophy className="w-3.5 h-3.5" />
+                      <span>Khuyến nghị tốt nhất</span>
+                    </div>
+                    <h3 className="text-base font-extrabold leading-snug">
+                      {aiResult.recommendedProductName || aiResult.summary}
+                    </h3>
+                    <p className="text-xs text-white/80 leading-relaxed">
+                      {aiResult.reason || aiResult.summary}
+                    </p>
+                  </div>
+                  {aiResult.recommendedProductId && (
+                    <Link
+                      href={`/products/${aiResult.recommendedProductId}`}
+                      className="shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-[6px] bg-[#C10007] hover:bg-[#9F0712] text-white text-xs font-bold"
+                    >
+                      <span>Xem máy này</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                </div>
+
+                {/* Per-product Breakdown */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {aiResult.breakdown.map((item) => {
+                    const isWinner = item.productId === aiResult.recommendedProductId;
+                    return (
+                      <div
+                        key={item.productId}
+                        className={`rounded-[8px] border p-4 flex flex-col gap-2.5 ${
+                          isWinner
+                            ? "border-[#C10007] bg-[#FEF2F2]/40"
+                            : "border-[#E5E5E5] bg-white"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-[13px] font-bold text-[#1A1A1A] line-clamp-2 leading-snug">
+                            {item.productName}
+                          </h4>
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-[4px] text-[11px] font-extrabold tabular-nums ${
+                              isWinner
+                                ? "bg-[#C10007] text-white"
+                                : "bg-[#F5F5F5] text-[#262626]"
+                            }`}
+                          >
+                            {item.score}/100
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="text-[10.5px] font-bold text-emerald-700 uppercase">
+                            Ưu điểm
+                          </span>
+                          {item.pros.map((pro, i) => (
+                            <p
+                              key={i}
+                              className="text-xs text-[#262626] flex items-start gap-1.5 leading-snug"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                              <span>{pro}</span>
+                            </p>
+                          ))}
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="text-[10.5px] font-bold text-[#737373] uppercase">
+                            Cân nhắc
+                          </span>
+                          {item.cons.map((con, i) => (
+                            <p
+                              key={i}
+                              className="text-xs text-[#525252] flex items-start gap-1.5 leading-snug"
+                            >
+                              <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                              <span>{con}</span>
+                            </p>
+                          ))}
+                        </div>
+
+                        <div className="mt-auto pt-2 border-t border-[#F0F0F0] text-[11px] font-semibold text-[#525252]">
+                          Phù hợp: <span className="text-[#1A1A1A]">{item.bestFor}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Engine Meta & Citations */}
+                <div className="pt-2 border-t border-[#F0F0F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#737373]">
+                  <span>
+                    Nguồn dữ liệu: {aiResult.citations.map((c) => c.source).join(" · ")}
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {aiResult.mode === "gemini-rag" ? "Gemini RAG" : "RAG Phân tích thông số"} ·{" "}
+                    {aiResult.latencyMs}ms
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
       )}
     </div>
   );

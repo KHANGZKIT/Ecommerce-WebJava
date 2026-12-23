@@ -7,6 +7,9 @@ const backendBaseUrl = (
 ).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/ai/**": ["./content/policies/**/*.md"],
+  },
   async rewrites() {
     return [
       {
