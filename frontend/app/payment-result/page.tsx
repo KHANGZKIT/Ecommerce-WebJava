@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, AlertCircle, Clock, Info, Loader2 } from "lucide-react";
+import { Check, AlertCircle, Clock, Info, Loader2, Zap } from "lucide-react";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { formatVndPrice } from "@/components/product/ProductCard";
 import { getOrderByIdApi } from "@/lib/api/orders";
@@ -35,6 +35,29 @@ function PaymentResultContent() {
 
   const [order, setOrder] = useState<OrderDto | null>(null);
   const [isVerifying, setIsVerifying] = useState<boolean>(Boolean(orderIdParam));
+  const [isDemoPaying, setIsDemoPaying] = useState<boolean>(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  const handleDemoConfirm = async () => {
+    if (!orderIdParam || isDemoPaying) return;
+    setIsDemoPaying(true);
+    setDemoError(null);
+    try {
+      await fetchApi(`/api/v1/payments/demo/confirm/${orderIdParam}`, {
+        method: "POST",
+      });
+      const updated = await getOrderByIdApi(orderIdParam);
+      setOrder(updated);
+    } catch (err: unknown) {
+      setDemoError(
+        err instanceof Error
+          ? err.message
+          : "Không thể xác nhận thanh toán nhanh. Hãy đảm bảo payment-service đã cập nhật bản mới."
+      );
+    } finally {
+      setIsDemoPaying(false);
+    }
+  };
 
   useEffect(() => {
     if (!orderIdParam) {
@@ -219,6 +242,16 @@ function PaymentResultContent() {
         </div>
 
         <div className="space-y-3">
+          <button
+            type="button"
+            onClick={handleDemoConfirm}
+            disabled={isDemoPaying}
+            className="tg-press flex items-center justify-center gap-2 w-full h-11 rounded-[6px] bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer disabled:opacity-60"
+          >
+            <Zap className="w-4 h-4 text-amber-600" />
+            {isDemoPaying ? "Đang xác nhận..." : "Xác nhận thanh toán nhanh (Test Demo)"}
+          </button>
+          {demoError && <p className="text-xs text-rose-600">{demoError}</p>}
           <Link
             href="/checkout"
             className="tg-press flex items-center justify-center w-full h-12 rounded-[6px] bg-[#C10007] hover:bg-[#9F0712] text-white text-sm font-bold"
@@ -260,6 +293,16 @@ function PaymentResultContent() {
         </div>
 
         <div className="space-y-3">
+          <button
+            type="button"
+            onClick={handleDemoConfirm}
+            disabled={isDemoPaying}
+            className="tg-press flex items-center justify-center gap-2 w-full h-11 rounded-[6px] bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer disabled:opacity-60"
+          >
+            <Zap className="w-4 h-4 text-amber-600" />
+            {isDemoPaying ? "Đang xác nhận..." : "Xác nhận thanh toán nhanh (Test Demo)"}
+          </button>
+          {demoError && <p className="text-xs text-rose-600">{demoError}</p>}
           <Link
             href={`/orders/${orderIdParam}`}
             className="tg-press flex items-center justify-center w-full h-12 rounded-[6px] bg-[#C10007] hover:bg-[#9F0712] text-white text-sm font-bold"

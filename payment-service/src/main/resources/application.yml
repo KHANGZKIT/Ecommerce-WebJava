@@ -65,3 +65,7 @@ services:
   order-service:
     url: ${SERVICES_ORDER_SERVICE_URL:http://order-service:8084}
 
+payment:
+  demo-fast-pay:
+    enabled: ${DEMO_FAST_PAY_ENABLED:true}
+

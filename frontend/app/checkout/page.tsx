@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   ArrowRight,
   AlertCircle,
+  Zap,
 } from "lucide-react";
 import { CustomerShell } from "@/components/layout/CustomerShell";
 import { ProtectedRoute } from "@/features/auth/AuthGuard";
@@ -19,7 +20,7 @@ import { formatVndPrice } from "@/components/product/ProductCard";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getCartApi } from "@/lib/api/cart";
 import { checkoutApi } from "@/lib/api/checkout";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, fetchApi } from "@/lib/api/client";
 import { CartDto } from "@/types/cart";
 import { CheckoutRequest, CheckoutResponse } from "@/types/order";
 import { PaymentMethod } from "@/types/payment";
@@ -89,6 +90,7 @@ function CheckoutContent() {
   const [notes, setNotes] = useState<string>("");
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isDemoPaying, setIsDemoPaying] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -195,6 +197,79 @@ function CheckoutContent() {
           : "Không thể xử lý đơn hàng. Vui lòng kiểm tra lại thông tin và thử lại.";
       setSubmitError(msg);
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDemoFastPay = async () => {
+    if (isSubmitting || isDemoPaying) return;
+
+    setValidationError(null);
+    setSubmitError(null);
+
+    if (!cart || !cart.items || cart.items.length === 0) {
+      setValidationError("Giỏ hàng của bạn đang trống. Vui lòng thêm sản phẩm trước khi thanh toán.");
+      return;
+    }
+
+    const trimmedAddress = shippingAddress.trim();
+    if (!trimmedAddress || trimmedAddress.length < 10) {
+      setValidationError("Vui lòng nhập địa chỉ giao hàng (tối thiểu 10 ký tự) trước khi bấm Thanh toán nhanh.");
+      return;
+    }
+    if (trimmedAddress.length > 500) {
+      setValidationError("Địa chỉ giao hàng không được vượt quá 500 ký tự.");
+      return;
+    }
+
+    const trimmedNotes = notes.trim();
+    if (trimmedNotes.length > 500) {
+      setValidationError("Ghi chú đơn hàng không được vượt quá 500 ký tự.");
+      return;
+    }
+
+    setIsDemoPaying(true);
+
+    const idempotencyKey =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `demo-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+
+    try {
+      const payload: CheckoutRequest = {
+        shippingAddress: trimmedAddress,
+        paymentMethod: "MOMO",
+        notes: trimmedNotes ? `${trimmedNotes} [TEST DEMO]` : "[TEST DEMO - Thanh toán nhanh]",
+      };
+
+      const res: CheckoutResponse = await checkoutApi(payload, idempotencyKey);
+      const orderId = res.orderId;
+
+      if (!orderId) {
+        throw new Error("Không nhận được mã đơn hàng từ máy chủ.");
+      }
+
+      // Immediately confirm via demo endpoint instead of redirecting to broken MoMo Sandbox
+      await fetchApi(`/api/v1/payments/demo/confirm/${orderId}`, {
+        method: "POST",
+      });
+
+      const amountParam = res.totalAmount
+        ? `&totalAmount=${res.totalAmount}`
+        : cart.totalPrice
+        ? `&totalAmount=${cart.totalPrice}`
+        : "";
+      router.push(`/payment-result?status=CONFIRMED&orderId=${orderId}${amountParam}&demo=1`);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof ApiError
+          ? err.status === 404 || err.status === 405
+            ? "Backend trên Azure chưa cập nhật endpoint Thanh toán nhanh. Hãy chạy: git pull && sudo docker compose up -d --build payment-service."
+            : err.message
+          : err instanceof Error
+          ? err.message
+          : "Không thể hoàn tất thanh toán nhanh. Vui lòng thử lại.";
+      setSubmitError(msg);
+      setIsDemoPaying(false);
     }
   };
 
@@ -531,15 +606,30 @@ function CheckoutContent() {
 
               <button
                 type="submit"
-                disabled={isSubmitting || itemCount === 0}
+                disabled={isSubmitting || isDemoPaying || itemCount === 0}
                 className={`tg-press w-full h-12 rounded-[6px] font-bold uppercase tracking-wide text-sm flex items-center justify-center gap-2 ${
-                  isSubmitting || itemCount === 0
+                  isSubmitting || isDemoPaying || itemCount === 0
                     ? "bg-[#E5E5E5] text-[#8C8C8C] cursor-not-allowed"
                     : "bg-[#C10007] hover:bg-[#9F0712] text-white cursor-pointer"
                 }`}
               >
                 {isSubmitting ? "Đang xử lý đơn hàng..." : "Đặt hàng ngay"}
                 {!isSubmitting && <ArrowRight className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDemoFastPay}
+                disabled={isSubmitting || isDemoPaying || itemCount === 0}
+                className={`tg-press w-full h-11 rounded-[6px] font-bold text-xs flex items-center justify-center gap-2 border transition-colors ${
+                  isSubmitting || isDemoPaying || itemCount === 0
+                    ? "bg-[#F5F5F5] border-[#E5E5E5] text-[#8C8C8C] cursor-not-allowed"
+                    : "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 cursor-pointer"
+                }`}
+                title="Bỏ qua cổng MoMo Sandbox đang lỗi để xác nhận đơn hàng thử nghiệm ngay"
+              >
+                <Zap className="w-4 h-4 text-amber-600" />
+                {isDemoPaying ? "Đang xác nhận thanh toán nhanh..." : "Thanh toán nhanh (Test Demo)"}
               </button>
 
               <Link

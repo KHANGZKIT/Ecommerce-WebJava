@@ -22,6 +22,7 @@ import com.ecommerce.paymentservice.repository.PaymentRepository;
 import com.ecommerce.paymentservice.service.momo.MomoCryptoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +43,9 @@ public class PaymentService {
     private final MomoCryptoService momoCryptoService;
     private final MomoGatewayClient momoGatewayClient;
     private final OrderServiceClient orderServiceClient;
+
+    @Value("${payment.demo-fast-pay.enabled:true}")
+    private boolean demoFastPayEnabled = true;
 
     @Transactional
     public PaymentResponse processPayment(PaymentRequest request) {
@@ -357,6 +361,43 @@ public class PaymentService {
         if (payment.getPaymentMethod() == PaymentMethod.MOMO && payment.getStatus() == PaymentStatus.PENDING) {
             return queryMomoPayment(payment.getId());
         }
+        return toDto(payment);
+    }
+
+    /**
+     * Quick demo test payment confirmation when external MoMo Sandbox is unreachable.
+     * Protected by JWT, ownership check, and feature flag (DEMO_FAST_PAY_ENABLED).
+     */
+    @Transactional
+    public PaymentResponse confirmDemoPayment(Long orderId) {
+        if (!demoFastPayEnabled) {
+            throw new ApiException("Chế độ thanh toán nhanh (Demo Test) đang tắt.", HttpStatus.FORBIDDEN);
+        }
+        List<Payment> payments = paymentRepository.findByOrderId(orderId);
+        if (payments.isEmpty()) {
+            throw new PaymentNotFoundException("Không tìm thấy giao dịch thanh toán cho đơn hàng #" + orderId);
+        }
+        Payment payment = payments.get(payments.size() - 1);
+
+        // Idempotent: already confirmed
+        if (payment.getStatus() == PaymentStatus.SUCCESS) {
+            return toDto(payment);
+        }
+
+        long demoTransId = 9900000000L + (orderId * 1000L) + (System.currentTimeMillis() % 1000L);
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setMomoTransId(demoTransId);
+        payment.setMessage("Thanh toán nhanh (Test Demo - thay thế khi MoMo Sandbox bảo trì)");
+        payment = paymentRepository.save(payment);
+        log.info("Demo fast-pay confirmed for order {} (momoTransId={})", orderId, demoTransId);
+
+        orderServiceClient.notifyPaymentResult(orderId, PaymentCallbackNotification.builder()
+                .status("SUCCESS")
+                .transactionId(payment.getTransactionId())
+                .gatewayTransactionId(String.valueOf(demoTransId))
+                .message("Demo fast-pay confirmed")
+                .build());
+
         return toDto(payment);
     }
 

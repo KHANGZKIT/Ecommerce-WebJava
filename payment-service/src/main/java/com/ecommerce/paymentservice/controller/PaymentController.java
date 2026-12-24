@@ -73,6 +73,20 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.syncMomoPaymentByOrderId(orderId));
     }
 
+    @PostMapping("/demo/confirm/{orderId}")
+    public ResponseEntity<PaymentResponse> confirmDemoPayment(@PathVariable Long orderId) {
+        PaymentPrincipal principal = getAuthenticatedPrincipal();
+        List<PaymentResponse> payments = paymentService.getPaymentsByOrderId(orderId);
+        if (!principal.isAdmin()) {
+            boolean hasOtherUserPayment = payments.stream()
+                    .anyMatch(p -> p.getUserId() != null && !p.getUserId().equals(principal.userId()));
+            if (hasOtherUserPayment) {
+                throw new ApiException("Access denied to order payments", HttpStatus.FORBIDDEN);
+            }
+        }
+        return ResponseEntity.ok(paymentService.confirmDemoPayment(orderId));
+    }
+
     @PostMapping("/refund")
     public ResponseEntity<PaymentResponse> processRefund(
             @Valid @RequestBody RefundRequest request) {
